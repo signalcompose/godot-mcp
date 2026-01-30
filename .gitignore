@@ -1,0 +1,39 @@
+# Dependencies
+node_modules/
+package-lock.json
+
+# Build output
+mcp-server/dist/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Godot
+.godot/
+*.import
+
+# Reference implementation (development only)
+.reference/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Environment
+.env
+.env.local
+
+# Test artifacts
+coverage/
+.nyc_output/
+
+# Serena MCP
+.serena/
+
+# Claude Code local settings (user-specific)
+.claude/settings.local.json

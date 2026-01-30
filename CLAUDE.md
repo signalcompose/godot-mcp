@@ -1,0 +1,88 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Build Commands
+
+### MCP Server (TypeScript)
+```bash
+cd mcp-server
+npm install          # Install dependencies
+npm run build        # Build TypeScript to dist/
+npm run dev          # Watch mode for development
+npm start            # Run the built server
+```
+
+### Testing
+1. Open `test-project/` in Godot 4.4+ Editor
+2. Enable "Godot MCP" plugin in Project Settings > Plugins
+3. Run the MCP server to connect
+
+## Architecture
+
+This project has three main components that communicate via different protocols:
+
+### 1. MCP Server (`mcp-server/`)
+TypeScript server using `@modelcontextprotocol/sdk`. Entry point: `src/index.ts`
+- Communicates with Claude Code via **stdio** (MCP protocol)
+- Communicates with Godot via **WebSocket** (port 6505)
+- Tool definitions in `src/tools/` map to Godot handler methods
+
+### 2. Godot Plugin (`godot-plugin/addons/godot_mcp/`)
+GDScript EditorPlugin. Entry point: `plugin.gd`
+- Runs a WebSocket server on port 6505
+- Routes incoming requests to handlers in `handlers/`
+- Handler methods follow pattern: `handle_{action}(params: Dictionary) -> Dictionary`
+
+### 3. Claude Code Plugin (`plugins/godot-mcp/`)
+Plugin distribution for Claude Code Marketplace.
+- `.mcp.json` configures how Claude Code launches the MCP server
+- `commands/` contains slash command definitions
+- `skills/` contains development guidance
+
+## Communication Flow
+
+```
+Claude Code → MCP Server (stdio) → WebSocket → Godot Plugin → Handler
+                                                                  ↓
+Claude Code ← MCP Server (stdio) ← WebSocket ← Godot Plugin ← Result
+```
+
+Request format (WebSocket JSON):
+```json
+{"id": "req_1", "method": "scene.read", "params": {"path": "res://..."}}
+```
+
+Method naming: `{category}.{action}` maps to `handlers/{category}_handler.gd::handle_{action}`
+
+## Code Style
+
+### TypeScript
+- ES modules with `.js` extension in imports
+- Zod for parameter validation
+- Async/await for WebSocket communication
+- Unused variables: Use `_` prefix (e.g., `const [_, pending]`)
+- Generic tool execute: Cast as `(tool.execute as (args: unknown) => Promise<unknown>)(args)`
+
+### GDScript
+- `@tool` annotation required for editor plugin code
+- snake_case for functions and variables
+- Handler return format: `{"result": ...}` or `{"error": "message"}`
+
+## Key Files
+
+- `mcp-server/src/godot-client.ts` - WebSocket client, singleton pattern
+- `godot-plugin/addons/godot_mcp/plugin.gd` - WebSocket server, request routing
+- `plugins/godot-mcp/.mcp.json` - MCP server configuration for distribution
+
+## Documentation Structure
+
+Follow DDD (Documentation Driven Development):
+- `docs/INDEX.md` - Central documentation index
+- `docs/requirements.md` - Functional/non-functional requirements
+- `docs/specifications.md` - API specifications
+- `docs/architecture.md` - System design diagrams
+- `docs/development-guide.md` - Development workflow
+- `docs/onboarding.md` - New contributor guide
+
+Update docs BEFORE or WITH implementation changes.

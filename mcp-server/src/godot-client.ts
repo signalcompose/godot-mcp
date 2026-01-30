@@ -1,0 +1,217 @@
+/**
+ * WebSocket client for communicating with Godot Editor
+ */
+
+import WebSocket from 'ws';
+import { GodotRequest, GodotResponse, isErrorResponse } from './types.js';
+
+interface PendingRequest {
+  resolve: (value: unknown) => void;
+  reject: (reason: Error) => void;
+  timeout: NodeJS.Timeout;
+}
+
+export class GodotClient {
+  private ws: WebSocket | null = null;
+  private connected = false;
+  private pendingRequests: Map<string, PendingRequest> = new Map();
+  private requestId = 0;
+  private reconnecting = false;
+
+  constructor(
+    private host: string = 'localhost',
+    private port: number = 6505,
+    private timeout: number = 30000
+  ) {}
+
+  /**
+   * Get the WebSocket URL
+   */
+  get url(): string {
+    return `ws://${this.host}:${this.port}`;
+  }
+
+  /**
+   * Check if connected to Godot
+   */
+  isConnected(): boolean {
+    return this.connected && this.ws?.readyState === WebSocket.OPEN;
+  }
+
+  /**
+   * Connect to Godot WebSocket server
+   */
+  async connect(): Promise<void> {
+    if (this.connected) {
+      return;
+    }
+
+    if (this.reconnecting) {
+      // Wait for reconnection to complete
+      await new Promise<void>((resolve) => {
+        const check = () => {
+          if (!this.reconnecting) {
+            resolve();
+          } else {
+            setTimeout(check, 100);
+          }
+        };
+        check();
+      });
+      return;
+    }
+
+    this.reconnecting = true;
+
+    try {
+      await this.attemptConnect();
+    } finally {
+      this.reconnecting = false;
+    }
+  }
+
+  private attemptConnect(): Promise<void> {
+    return new Promise((resolve, reject) => {
+      console.error(`[GodotClient] Connecting to ${this.url}...`);
+
+      this.ws = new WebSocket(this.url, {
+        handshakeTimeout: 10000,
+        perMessageDeflate: false,
+      });
+
+      const connectionTimeout = setTimeout(() => {
+        if (this.ws && this.ws.readyState !== WebSocket.OPEN) {
+          this.ws.terminate();
+          this.ws = null;
+          reject(new Error('Connection timeout'));
+        }
+      }, this.timeout);
+
+      this.ws.on('open', () => {
+        clearTimeout(connectionTimeout);
+        this.connected = true;
+        console.error('[GodotClient] Connected to Godot');
+        resolve();
+      });
+
+      this.ws.on('message', (data: Buffer) => {
+        this.handleMessage(data);
+      });
+
+      this.ws.on('error', (error: Error) => {
+        console.error('[GodotClient] WebSocket error:', error.message);
+        if (!this.connected) {
+          clearTimeout(connectionTimeout);
+          reject(error);
+        }
+      });
+
+      this.ws.on('close', () => {
+        console.error('[GodotClient] Disconnected from Godot');
+        this.connected = false;
+        this.rejectAllPending('Connection closed');
+      });
+    });
+  }
+
+  private handleMessage(data: Buffer): void {
+    try {
+      const response: GodotResponse = JSON.parse(data.toString());
+
+      // Handle welcome message
+      if ('type' in response && (response as Record<string, unknown>).type === 'welcome') {
+        console.error('[GodotClient] Received welcome message');
+        return;
+      }
+
+      // Handle response to pending request
+      if ('id' in response) {
+        const pending = this.pendingRequests.get(response.id);
+        if (pending) {
+          clearTimeout(pending.timeout);
+          this.pendingRequests.delete(response.id);
+
+          if (isErrorResponse(response)) {
+            pending.reject(new Error(response.error.message));
+          } else {
+            pending.resolve(response.result);
+          }
+        }
+      }
+    } catch (error) {
+      console.error('[GodotClient] Error parsing message:', error);
+    }
+  }
+
+  private rejectAllPending(reason: string): void {
+    for (const [_, pending] of this.pendingRequests) {
+      clearTimeout(pending.timeout);
+      pending.reject(new Error(reason));
+    }
+    this.pendingRequests.clear();
+  }
+
+  /**
+   * Send a request to Godot and wait for response
+   */
+  async sendRequest<T = unknown>(method: string, params: Record<string, unknown> = {}): Promise<T> {
+    if (!this.isConnected()) {
+      await this.connect();
+    }
+
+    const id = `req_${++this.requestId}`;
+
+    const request: GodotRequest = {
+      id,
+      method,
+      params,
+    };
+
+    return new Promise<T>((resolve, reject) => {
+      const timeout = setTimeout(() => {
+        this.pendingRequests.delete(id);
+        reject(new Error(`Request timeout: ${method}`));
+      }, this.timeout);
+
+      this.pendingRequests.set(id, {
+        resolve: resolve as (value: unknown) => void,
+        reject,
+        timeout,
+      });
+
+      if (this.ws?.readyState === WebSocket.OPEN) {
+        this.ws.send(JSON.stringify(request));
+      } else {
+        clearTimeout(timeout);
+        this.pendingRequests.delete(id);
+        reject(new Error('WebSocket not connected'));
+      }
+    });
+  }
+
+  /**
+   * Disconnect from Godot
+   */
+  disconnect(): void {
+    if (this.ws) {
+      this.rejectAllPending('Disconnecting');
+      this.ws.close();
+      this.ws = null;
+      this.connected = false;
+    }
+  }
+}
+
+// Singleton instance
+let instance: GodotClient | null = null;
+
+/**
+ * Get the Godot client singleton
+ */
+export function getGodotClient(): GodotClient {
+  if (!instance) {
+    const port = parseInt(process.env.GODOT_MCP_PORT || '6505', 10);
+    instance = new GodotClient('localhost', port);
+  }
+  return instance;
+}

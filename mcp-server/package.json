@@ -1,0 +1,59 @@
+{
+  "name": "@signalcompose/godot-mcp",
+  "version": "0.1.0",
+  "description": "MCP server for Godot 4.x game engine integration with Claude Code",
+  "type": "module",
+  "main": "dist/index.js",
+  "bin": {
+    "godot-mcp": "dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "tsc --watch",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "godot",
+    "mcp",
+    "model-context-protocol",
+    "claude",
+    "claude-code",
+    "game-development",
+    "gdscript"
+  ],
+  "author": {
+    "name": "Signal Compose",
+    "email": "contact@signalcompose.com"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/signalcompose/godot-mcp.git"
+  },
+  "homepage": "https://github.com/signalcompose/godot-mcp#readme",
+  "bugs": {
+    "url": "https://github.com/signalcompose/godot-mcp/issues"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "ws": "^8.18.0",
+    "zod": "^3.24.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/ws": "^8.5.13",
+    "typescript": "^5.7.0"
+  },
+  "files": [
+    "dist/**/*",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}

@@ -1,0 +1,318 @@
+@tool
+extends Node
+
+func _get_edited_scene_root() -> Node:
+	var plugin = Engine.get_meta("GodotMCPPlugin") if Engine.has_meta("GodotMCPPlugin") else null
+	if not plugin:
+		return null
+	var editor_interface = plugin.get_editor_interface()
+	return editor_interface.get_edited_scene_root()
+
+func _find_node_by_path(root: Node, path: String) -> Node:
+	if path == "." or path == root.name:
+		return root
+	if path.begins_with("./"):
+		path = path.substr(2)
+	return root.get_node_or_null(path)
+
+func handle_add(params: Dictionary) -> Dictionary:
+	var parent_path = params.get("parent_path", ".")
+	var node_type = params.get("node_type", "Node")
+	var node_name = params.get("node_name", "NewNode")
+	var properties = params.get("properties", {})
+
+	var root = _get_edited_scene_root()
+	if not root:
+		return {"error": "No scene is currently being edited"}
+
+	var parent = _find_node_by_path(root, parent_path)
+	if not parent:
+		return {"error": "Parent node not found: %s" % parent_path}
+
+	# Create the new node
+	var new_node: Node = null
+	if ClassDB.class_exists(node_type):
+		new_node = ClassDB.instantiate(node_type)
+	else:
+		return {"error": "Invalid node type: %s" % node_type}
+
+	new_node.name = node_name
+
+	# Set properties
+	for prop_name in properties.keys():
+		var value = properties[prop_name]
+		value = _deserialize_value(value)
+		new_node.set(prop_name, value)
+
+	# Add to parent
+	parent.add_child(new_node)
+	new_node.owner = root
+
+	return {"result": {
+		"node_path": str(new_node.get_path()),
+		"node_type": node_type,
+		"node_name": new_node.name
+	}}
+
+func handle_modify(params: Dictionary) -> Dictionary:
+	var node_path = params.get("node_path", "")
+	var properties = params.get("properties", {})
+
+	if node_path.is_empty():
+		return {"error": "Node path is required"}
+
+	var root = _get_edited_scene_root()
+	if not root:
+		return {"error": "No scene is currently being edited"}
+
+	var node = _find_node_by_path(root, node_path)
+	if not node:
+		return {"error": "Node not found: %s" % node_path}
+
+	var modified_props = []
+	for prop_name in properties.keys():
+		var value = properties[prop_name]
+		value = _deserialize_value(value)
+		node.set(prop_name, value)
+		modified_props.append(prop_name)
+
+	return {"result": {
+		"node_path": str(node.get_path()),
+		"modified_properties": modified_props
+	}}
+
+func handle_delete(params: Dictionary) -> Dictionary:
+	var node_path = params.get("node_path", "")
+
+	if node_path.is_empty():
+		return {"error": "Node path is required"}
+
+	var root = _get_edited_scene_root()
+	if not root:
+		return {"error": "No scene is currently being edited"}
+
+	if node_path == "." or node_path == root.name:
+		return {"error": "Cannot delete the root node"}
+
+	var node = _find_node_by_path(root, node_path)
+	if not node:
+		return {"error": "Node not found: %s" % node_path}
+
+	var deleted_name = node.name
+	node.queue_free()
+
+	return {"result": {
+		"deleted_node": deleted_name,
+		"success": true
+	}}
+
+func handle_get_info(params: Dictionary) -> Dictionary:
+	var node_path = params.get("node_path", ".")
+	var include_children = params.get("include_children", false)
+
+	var root = _get_edited_scene_root()
+	if not root:
+		return {"error": "No scene is currently being edited"}
+
+	var node = _find_node_by_path(root, node_path)
+	if not node:
+		return {"error": "Node not found: %s" % node_path}
+
+	var info = {
+		"name": node.name,
+		"type": node.get_class(),
+		"path": str(node.get_path()),
+		"properties": {}
+	}
+
+	# Get script
+	var script = node.get_script()
+	if script:
+		info["script"] = script.resource_path
+
+	# Get editable properties
+	for prop in node.get_property_list():
+		var prop_name = prop["name"]
+		if prop_name.begins_with("_") or prop_name in ["script"]:
+			continue
+		if prop["usage"] & PROPERTY_USAGE_EDITOR:
+			var value = node.get(prop_name)
+			if value != null:
+				info["properties"][prop_name] = _serialize_value(value)
+
+	# Get children if requested
+	if include_children:
+		var children = []
+		for child in node.get_children():
+			children.append({
+				"name": child.name,
+				"type": child.get_class(),
+				"path": str(child.get_path())
+			})
+		info["children"] = children
+
+	return {"result": info}
+
+func handle_rename(params: Dictionary) -> Dictionary:
+	var node_path = params.get("node_path", "")
+	var new_name = params.get("new_name", "")
+
+	if node_path.is_empty():
+		return {"error": "Node path is required"}
+
+	if new_name.is_empty():
+		return {"error": "New name is required"}
+
+	var root = _get_edited_scene_root()
+	if not root:
+		return {"error": "No scene is currently being edited"}
+
+	var node = _find_node_by_path(root, node_path)
+	if not node:
+		return {"error": "Node not found: %s" % node_path}
+
+	var old_name = node.name
+	node.name = new_name
+
+	return {"result": {
+		"old_name": old_name,
+		"new_name": node.name,
+		"new_path": str(node.get_path())
+	}}
+
+func handle_reparent(params: Dictionary) -> Dictionary:
+	var node_path = params.get("node_path", "")
+	var new_parent_path = params.get("new_parent_path", "")
+
+	if node_path.is_empty():
+		return {"error": "Node path is required"}
+
+	if new_parent_path.is_empty():
+		return {"error": "New parent path is required"}
+
+	var root = _get_edited_scene_root()
+	if not root:
+		return {"error": "No scene is currently being edited"}
+
+	var node = _find_node_by_path(root, node_path)
+	if not node:
+		return {"error": "Node not found: %s" % node_path}
+
+	var new_parent = _find_node_by_path(root, new_parent_path)
+	if not new_parent:
+		return {"error": "New parent not found: %s" % new_parent_path}
+
+	if node == root:
+		return {"error": "Cannot reparent the root node"}
+
+	# Reparent the node
+	var old_parent = node.get_parent()
+	old_parent.remove_child(node)
+	new_parent.add_child(node)
+	node.owner = root
+
+	return {"result": {
+		"node_name": node.name,
+		"old_parent": old_parent.name,
+		"new_parent": new_parent.name,
+		"new_path": str(node.get_path())
+	}}
+
+func handle_connect_signal(params: Dictionary) -> Dictionary:
+	var source_path = params.get("source_path", "")
+	var signal_name = params.get("signal_name", "")
+	var target_path = params.get("target_path", "")
+	var method_name = params.get("method_name", "")
+
+	if source_path.is_empty() or target_path.is_empty():
+		return {"error": "Source and target paths are required"}
+
+	if signal_name.is_empty() or method_name.is_empty():
+		return {"error": "Signal name and method name are required"}
+
+	var root = _get_edited_scene_root()
+	if not root:
+		return {"error": "No scene is currently being edited"}
+
+	var source = _find_node_by_path(root, source_path)
+	if not source:
+		return {"error": "Source node not found: %s" % source_path}
+
+	var target = _find_node_by_path(root, target_path)
+	if not target:
+		return {"error": "Target node not found: %s" % target_path}
+
+	if not source.has_signal(signal_name):
+		return {"error": "Signal not found on source node: %s" % signal_name}
+
+	var err = source.connect(signal_name, Callable(target, method_name))
+	if err != OK:
+		return {"error": "Failed to connect signal: %d" % err}
+
+	return {"result": {
+		"source": str(source.get_path()),
+		"signal": signal_name,
+		"target": str(target.get_path()),
+		"method": method_name
+	}}
+
+func handle_attach_script(params: Dictionary) -> Dictionary:
+	var node_path = params.get("node_path", "")
+	var script_path = params.get("script_path", "")
+
+	if node_path.is_empty():
+		return {"error": "Node path is required"}
+
+	if script_path.is_empty():
+		return {"error": "Script path is required"}
+
+	var root = _get_edited_scene_root()
+	if not root:
+		return {"error": "No scene is currently being edited"}
+
+	var node = _find_node_by_path(root, node_path)
+	if not node:
+		return {"error": "Node not found: %s" % node_path}
+
+	if not script_path.begins_with("res://"):
+		script_path = "res://" + script_path
+
+	if not FileAccess.file_exists(script_path):
+		return {"error": "Script file not found: %s" % script_path}
+
+	var script = load(script_path)
+	if not script:
+		return {"error": "Failed to load script: %s" % script_path}
+
+	node.set_script(script)
+
+	return {"result": {
+		"node_path": str(node.get_path()),
+		"script_path": script_path
+	}}
+
+func _serialize_value(value: Variant) -> Variant:
+	if value is Vector2:
+		return {"x": value.x, "y": value.y}
+	elif value is Vector3:
+		return {"x": value.x, "y": value.y, "z": value.z}
+	elif value is Color:
+		return {"r": value.r, "g": value.g, "b": value.b, "a": value.a}
+	elif value is Resource:
+		return value.resource_path if value.resource_path else str(value)
+	elif value is Node:
+		return str(value.get_path())
+	else:
+		return value
+
+func _deserialize_value(value: Variant) -> Variant:
+	if value is Dictionary:
+		if value.has("x") and value.has("y"):
+			if value.has("z"):
+				return Vector3(value.x, value.y, value.z)
+			else:
+				return Vector2(value.x, value.y)
+		elif value.has("r") and value.has("g") and value.has("b"):
+			var a = value.get("a", 1.0)
+			return Color(value.r, value.g, value.b, a)
+	return value

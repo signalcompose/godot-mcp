@@ -1,0 +1,10 @@
+{
+  "godot-mcp": {
+    "type": "stdio",
+    "command": "npx",
+    "args": ["-y", "@signalcompose/godot-mcp"],
+    "env": {
+      "GODOT_MCP_PORT": "6505"
+    }
+  }
+}

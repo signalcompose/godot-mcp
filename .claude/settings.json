@@ -1,0 +1,40 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(*)",
+      "Glob(*)",
+      "Grep(*)"
+    ],
+    "ask": [
+      "Write(*)",
+      "Edit(*)",
+      "Bash(git :*)",
+      "Bash(gh :*)",
+      "Bash(npm :*)",
+      "Bash(npx :*)",
+      "Bash(node :*)",
+      "Bash(tsc :*)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./secrets/**)",
+      "Read(./**/credentials.json)",
+      "Read(./**/*.pem)",
+      "Read(./**/*.key)",
+      "Bash(rm -rf :*)",
+      "Bash(rm -r :*)",
+      "Bash(rm -fr :*)",
+      "Bash(git push --force :*)",
+      "Bash(git push -f :*)",
+      "Bash(git reset --hard :*)",
+      "Bash(git clean -f :*)",
+      "Bash(git clean -fd :*)",
+      "Bash(gh repo delete :*)",
+      "Bash(gh secret :*)",
+      "Bash(sudo :*)",
+      "Bash(chmod 777 :*)"
+    ]
+  },
+  "cleanupPeriodDays": 30
+}
