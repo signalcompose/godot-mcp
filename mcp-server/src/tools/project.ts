@@ -4,6 +4,7 @@
 
 import { z } from 'zod';
 import { getGodotClient } from '../godot-client.js';
+import { validateResourcePath } from '../validation.js';
 
 export const projectTools = {
   /**
@@ -28,6 +29,9 @@ export const projectTools = {
       path: z.string().optional().describe('Filter by directory path (e.g., "res://scenes/")'),
     }),
     execute: async (params: { type?: string; path?: string }) => {
+      if (params.path) {
+        validateResourcePath(params.path);
+      }
       const client = getGodotClient();
       return await client.sendRequest('project.list_resources', params);
     },
@@ -39,7 +43,10 @@ export const projectTools = {
   get_project_settings: {
     description: 'Get project settings from project.godot',
     parameters: z.object({
-      category: z.string().optional().describe('Settings category (e.g., "application", "rendering")'),
+      category: z
+        .string()
+        .optional()
+        .describe('Settings category (e.g., "application", "rendering")'),
     }),
     execute: async (params: { category?: string }) => {
       const client = getGodotClient();

@@ -4,6 +4,7 @@
 
 import { z } from 'zod';
 import { getGodotClient } from '../godot-client.js';
+import { validateScenePath } from '../validation.js';
 
 export const runtimeTools = {
   /**
@@ -30,6 +31,7 @@ export const runtimeTools = {
       debug: z.boolean().optional().describe('Run in debug mode'),
     }),
     execute: async (params: { path: string; debug?: boolean }) => {
+      validateScenePath(params.path);
       const client = getGodotClient();
       return await client.sendRequest('runtime.run_scene', params);
     },

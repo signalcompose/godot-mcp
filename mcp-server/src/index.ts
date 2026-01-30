@@ -13,8 +13,10 @@ import {
   ListToolsRequestSchema,
   Tool,
 } from '@modelcontextprotocol/sdk/types.js';
+import { zodToJsonSchema } from 'zod-to-json-schema';
 
 import { getGodotClient } from './godot-client.js';
+import { sanitizeError } from './errors.js';
 import { connectionTools } from './tools/connection.js';
 import { projectTools } from './tools/project.js';
 import { sceneTools } from './tools/scene.js';
@@ -35,50 +37,21 @@ const allTools = {
 type ToolName = keyof typeof allTools;
 
 /**
- * Convert tool definitions to MCP tool format
+ * Convert tool definitions to MCP tool format using zod-to-json-schema
  */
 function convertToMCPTools(): Tool[] {
-  return Object.entries(allTools).map(([name, tool]) => ({
-    name,
-    description: tool.description,
-    inputSchema: {
-      type: 'object' as const,
-      properties: tool.parameters._def?.shape
-        ? Object.fromEntries(
-            Object.entries(tool.parameters._def.shape).map(([key, value]) => [
-              key,
-              {
-                type: getZodType(value),
-                description: (value as { description?: string }).description || '',
-              },
-            ])
-          )
-        : {},
-      required: tool.parameters._def?.shape
-        ? Object.entries(tool.parameters._def.shape)
-            .filter(([_, value]) => !(value as { isOptional?: () => boolean }).isOptional?.())
-            .map(([key]) => key)
-        : [],
-    },
-  }));
-}
+  return Object.entries(allTools).map(([name, tool]) => {
+    const jsonSchema = zodToJsonSchema(tool.parameters, {
+      $refStrategy: 'none',
+      target: 'openApi3',
+    });
 
-function getZodType(zodType: unknown): string {
-  const typeName = (zodType as { _def?: { typeName?: string } })?._def?.typeName;
-  switch (typeName) {
-    case 'ZodString':
-      return 'string';
-    case 'ZodNumber':
-      return 'number';
-    case 'ZodBoolean':
-      return 'boolean';
-    case 'ZodArray':
-      return 'array';
-    case 'ZodObject':
-      return 'object';
-    default:
-      return 'string';
-  }
+    return {
+      name,
+      description: tool.description,
+      inputSchema: jsonSchema as Tool['inputSchema'],
+    };
+  });
 }
 
 /**
@@ -130,7 +103,6 @@ class GodotMCPServer {
       try {
         const tool = allTools[name as ToolName];
         const validatedArgs = tool.parameters.parse(args || {});
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const result = await (tool.execute as (args: unknown) => Promise<unknown>)(validatedArgs);
 
         return {
@@ -142,12 +114,16 @@ class GodotMCPServer {
           ],
         };
       } catch (error) {
-        const err = error as Error;
+        // Log full error for debugging (to stderr, not exposed to client)
+        console.error('[Godot MCP] Tool execution error:', error);
+
+        // Return sanitized error to client
+        const sanitized = sanitizeError(error);
         return {
           content: [
             {
               type: 'text',
-              text: `Error: ${err.message}`,
+              text: JSON.stringify(sanitized),
             },
           ],
           isError: true,
@@ -170,7 +146,8 @@ class GodotMCPServer {
       await client.connect();
       console.error('[Godot MCP] Connected to Godot Editor');
     } catch (error) {
-      console.error('[Godot MCP] Could not connect to Godot (will retry on first command)');
+      console.error('[Godot MCP] Could not connect to Godot:', error);
+      console.error('[Godot MCP] Will retry on first command');
     }
   }
 

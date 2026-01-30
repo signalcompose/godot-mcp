@@ -4,6 +4,7 @@
 
 import { z } from 'zod';
 import { getGodotClient } from '../godot-client.js';
+import { validateNodePath, validateScriptPath, validateIdentifier } from '../validation.js';
 
 export const nodeTools = {
   /**
@@ -12,7 +13,9 @@ export const nodeTools = {
   add_node: {
     description: 'Add a new node to the current scene',
     parameters: z.object({
-      parent_path: z.string().describe('Node path of the parent (e.g., ".", "Player", "Player/Sprite2D")'),
+      parent_path: z
+        .string()
+        .describe('Node path of the parent (e.g., ".", "Player", "Player/Sprite2D")'),
       node_type: z.string().describe('Type of node to add (e.g., "Sprite2D", "CollisionShape2D")'),
       node_name: z.string().describe('Name for the new node'),
       properties: z
@@ -26,6 +29,9 @@ export const nodeTools = {
       node_name: string;
       properties?: Record<string, unknown>;
     }) => {
+      validateNodePath(params.parent_path);
+      validateIdentifier(params.node_type, 'node type');
+      validateNodePath(params.node_name);
       const client = getGodotClient();
       return await client.sendRequest('node.add', params);
     },
@@ -41,6 +47,7 @@ export const nodeTools = {
       properties: z.record(z.unknown()).describe('Properties to set on the node'),
     }),
     execute: async (params: { node_path: string; properties: Record<string, unknown> }) => {
+      validateNodePath(params.node_path);
       const client = getGodotClient();
       return await client.sendRequest('node.modify', params);
     },
@@ -55,6 +62,7 @@ export const nodeTools = {
       node_path: z.string().describe('Path to the node to delete'),
     }),
     execute: async (params: { node_path: string }) => {
+      validateNodePath(params.node_path);
       const client = getGodotClient();
       return await client.sendRequest('node.delete', params);
     },
@@ -70,6 +78,7 @@ export const nodeTools = {
       include_children: z.boolean().optional().describe('Include information about child nodes'),
     }),
     execute: async (params: { node_path: string; include_children?: boolean }) => {
+      validateNodePath(params.node_path);
       const client = getGodotClient();
       return await client.sendRequest('node.get_info', params);
     },
@@ -85,6 +94,8 @@ export const nodeTools = {
       new_name: z.string().describe('New name for the node'),
     }),
     execute: async (params: { node_path: string; new_name: string }) => {
+      validateNodePath(params.node_path);
+      validateNodePath(params.new_name);
       const client = getGodotClient();
       return await client.sendRequest('node.rename', params);
     },
@@ -100,6 +111,8 @@ export const nodeTools = {
       new_parent_path: z.string().describe('Path to the new parent node'),
     }),
     execute: async (params: { node_path: string; new_parent_path: string }) => {
+      validateNodePath(params.node_path);
+      validateNodePath(params.new_parent_path);
       const client = getGodotClient();
       return await client.sendRequest('node.reparent', params);
     },
@@ -122,6 +135,10 @@ export const nodeTools = {
       target_path: string;
       method_name: string;
     }) => {
+      validateNodePath(params.source_path);
+      validateIdentifier(params.signal_name, 'signal name');
+      validateNodePath(params.target_path);
+      validateIdentifier(params.method_name, 'method name');
       const client = getGodotClient();
       return await client.sendRequest('node.connect_signal', params);
     },
@@ -137,6 +154,8 @@ export const nodeTools = {
       script_path: z.string().describe('Path to the script file'),
     }),
     execute: async (params: { node_path: string; script_path: string }) => {
+      validateNodePath(params.node_path);
+      validateScriptPath(params.script_path);
       const client = getGodotClient();
       return await client.sendRequest('node.attach_script', params);
     },
