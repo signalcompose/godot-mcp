@@ -67,8 +67,9 @@ interface ZodErrorLike {
 export function sanitizeError(error: unknown): SanitizedError {
   // Handle null/undefined/non-object errors
   if (error === null || error === undefined || typeof error !== 'object') {
-    // Log the actual value (truncated for strings) for debugging
-    const valuePreview = typeof error === 'string' ? error.substring(0, 200) : String(error);
+    // Log the actual value (truncated to prevent log overflow) for debugging
+    const valuePreview =
+      typeof error === 'string' ? error.substring(0, 200) : String(error).substring(0, 200);
     console.error('[Godot MCP] sanitizeError received non-object error:', {
       type: typeof error,
       value: valuePreview,
@@ -133,9 +134,10 @@ export function sanitizeError(error: unknown): SanitizedError {
   }
 
   // Path traversal attempt - use regex to avoid false positives like "Loading..."
-  // Matches: /../, ^../, /..$ or explicit "traversal" mention
+  // Matches: /../, ^../, /..$, ..\, ^..\ or explicit "traversal" mention
+  // Note: Does not catch URL-encoded sequences like %2e%2e%2f (handled at validation layer)
   const isPathTraversal =
-    message.toLowerCase().includes('traversal') || /(?:^|\/)\.\.(?:\/|$)/.test(message);
+    message.toLowerCase().includes('traversal') || /(?:^|[\\/])\.\.(?:[\\/]|$)/.test(message);
   if (isPathTraversal) {
     return { code: ErrorCode.INVALID_PATH, message: 'Invalid path specified' };
   }

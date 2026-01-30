@@ -242,6 +242,12 @@ describe('sanitizeError', () => {
       expect(result.code).toBe('INVALID_PATH');
     });
 
+    it('should sanitize Windows-style path traversal with ..\\', () => {
+      const error = new Error('Path C:\\foo\\..\\bar is invalid');
+      const result = sanitizeError(error);
+      expect(result.code).toBe('INVALID_PATH');
+    });
+
     it('should NOT match false positives like "Loading..."', () => {
       const error = new Error('Loading... please wait');
       const result = sanitizeError(error);
