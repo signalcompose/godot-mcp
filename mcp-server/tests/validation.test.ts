@@ -298,6 +298,16 @@ describe('validateFilterPattern', () => {
       expect(() => validateFilterPattern('pattern@test')).toThrow('invalid characters');
       expect(() => validateFilterPattern('pattern;test')).toThrow('invalid characters');
     });
+
+    it('should reject unicode characters', () => {
+      expect(() => validateFilterPattern('Nodé')).toThrow('invalid characters');
+      expect(() => validateFilterPattern('ノード')).toThrow('invalid characters');
+    });
+
+    it('should accept whitespace-only patterns', () => {
+      // Whitespace is allowed in filter patterns (e.g., "My Node")
+      expect(() => validateFilterPattern('   ')).not.toThrow();
+    });
   });
 
   describe('custom type names', () => {
@@ -377,6 +387,11 @@ describe('validateTypeHint', () => {
     it('should reject consecutive dots', () => {
       expect(() => validateTypeHint('Node..Child')).toThrow('malformed namespace path');
       expect(() => validateTypeHint('A..B..C')).toThrow('malformed namespace path');
+    });
+
+    it('should reject unicode characters', () => {
+      expect(() => validateTypeHint('Nodé')).toThrow('must be a valid Godot type name');
+      expect(() => validateTypeHint('ノード')).toThrow('must be a valid Godot type name');
     });
   });
 });
@@ -464,6 +479,11 @@ describe('validateSettingsCategory', () => {
     it('should reject consecutive slashes', () => {
       expect(() => validateSettingsCategory('a//b')).toThrow('malformed path');
       expect(() => validateSettingsCategory('rendering//quality')).toThrow('malformed path');
+    });
+
+    it('should reject unicode characters', () => {
+      expect(() => validateSettingsCategory('catégory')).toThrow('must be a valid category path');
+      expect(() => validateSettingsCategory('設定')).toThrow('must be a valid category path');
     });
   });
 });
