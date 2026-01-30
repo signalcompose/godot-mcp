@@ -3,7 +3,38 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { sanitizeError } from '../src/errors.js';
+import { sanitizeError, GodotMCPError, ErrorCode } from '../src/errors.js';
+
+describe('GodotMCPError', () => {
+  it('should create error with code and message', () => {
+    const error = new GodotMCPError(ErrorCode.VALIDATION_ERROR, 'Invalid input');
+    expect(error.code).toBe('VALIDATION_ERROR');
+    expect(error.message).toBe('Invalid input');
+    expect(error.name).toBe('GodotMCPError');
+    expect(error.details).toBeUndefined();
+  });
+
+  it('should create error with details', () => {
+    const error = new GodotMCPError(ErrorCode.NOT_FOUND, 'Resource not found', {
+      path: 'res://test.tscn',
+      type: 'scene',
+    });
+    expect(error.code).toBe('NOT_FOUND');
+    expect(error.details).toEqual({ path: 'res://test.tscn', type: 'scene' });
+  });
+
+  it('should be instance of Error', () => {
+    const error = new GodotMCPError(ErrorCode.OPERATION_FAILED, 'Failed');
+    expect(error).toBeInstanceOf(Error);
+    expect(error).toBeInstanceOf(GodotMCPError);
+  });
+
+  it('should have proper stack trace', () => {
+    const error = new GodotMCPError(ErrorCode.TIMEOUT, 'Timed out');
+    expect(error.stack).toBeDefined();
+    expect(error.stack).toContain('GodotMCPError');
+  });
+});
 
 describe('sanitizeError', () => {
   describe('file system errors', () => {
@@ -88,6 +119,24 @@ describe('sanitizeError', () => {
       const error = new Error('Cannot access ../../../etc/passwd');
       const result = sanitizeError(error);
       expect(result.code).toBe('INVALID_PATH');
+    });
+  });
+
+  describe('GodotMCPError handling', () => {
+    it('should preserve GodotMCPError code and message', () => {
+      const error = new GodotMCPError(ErrorCode.GODOT_ERROR, 'Scene not found');
+      const result = sanitizeError(error);
+      expect(result.code).toBe('GODOT_ERROR');
+      expect(result.message).toBe('Scene not found');
+    });
+
+    it('should not expose GodotMCPError details', () => {
+      const error = new GodotMCPError(ErrorCode.NOT_FOUND, 'Resource not found', {
+        internalPath: '/secret/path',
+      });
+      const result = sanitizeError(error);
+      expect(JSON.stringify(result)).not.toContain('internalPath');
+      expect(JSON.stringify(result)).not.toContain('/secret/path');
     });
   });
 

@@ -17,6 +17,7 @@ This is the central index for all project documentation.
 |----------|-------------|
 | [Onboarding](onboarding.md) | New contributor guide |
 | [research/](research/) | Technical research and investigations |
+| [notes/](notes/) | Development notes and comparisons |
 
 ## Quick Links
 

@@ -10,7 +10,7 @@
 |------|------------------|-------------------------|
 | **対象** | Claude Desktop | Claude Code |
 | **インストール** | 手動設定 | プラグイン / npm |
-| **テスト** | なし | 166テスト (Vitest) |
+| **テスト** | なし | 172テスト (Vitest) |
 | **CI/CD** | なし | GitHub Actions |
 | **セキュリティ** | 基本的 | 入力検証・エラーサニタイズ |
 
@@ -61,10 +61,10 @@ new Error('Connection to ws://192.168.1.100:6505 failed: ECONNREFUSED');
 
 ### 3. テスト基盤
 
-オリジナルにはテストがありませんでしたが、signalcompose/godot-mcp は **166件のユニットテスト** を含みます。
+オリジナルにはテストがありませんでしたが、signalcompose/godot-mcp は **172件のユニットテスト** を含みます。
 
 ```
-tests/
+mcp-server/tests/
 ├── errors.test.ts          # エラーハンドリングのテスト
 ├── godot-client.test.ts    # WebSocketクライアントのテスト
 ├── validation.test.ts      # バリデーションのテスト
@@ -91,15 +91,22 @@ npm run test:coverage  # カバレッジ付き
 ```typescript
 // 構造化エラークラス
 class GodotMCPError extends Error {
-  code: string;
-  details?: Record<string, unknown>;
+  readonly code: ErrorCodeType;
+  readonly details?: Record<string, unknown>;
 }
 
-// エラーコード例
-- VALIDATION_ERROR: 入力値の検証エラー
-- CONNECTION_ERROR: 接続エラー
-- TIMEOUT_ERROR: タイムアウト
-- GODOT_ERROR: Godotからのエラー
+// エラーコード例:
+// - VALIDATION_ERROR: 入力値の検証エラー
+// - CONNECTION_ERROR: 接続エラー
+// - TIMEOUT: タイムアウト
+// - GODOT_ERROR: Godotからのエラー
+// - NOT_FOUND: リソースが見つからない
+
+// sanitizeError関数で外部に安全なメッセージを返す
+interface SanitizedError {
+  code: string;
+  message: string;
+}
 ```
 
 また、Godotからのメッセージ処理も改善:
@@ -143,9 +150,9 @@ ee0pdt/Godot-MCP:
 └── addons/godot_mcp/ # Godotプラグイン
 
 signalcompose/godot-mcp:
-├── .claude-plugin/        # マーケットプレイス定義
-├── plugins/godot-mcp/     # Claude Codeプラグイン
-│   ├── .claude-plugin/    # プラグインマニフェスト
+├── .claude-plugin/        # マーケットプレイス登録用メタデータ
+├── plugins/godot-mcp/     # Claude Codeプラグイン配布物
+│   ├── .claude-plugin/    # プラグインマニフェスト（実際の設定）
 │   ├── .mcp.json          # MCP設定
 │   ├── commands/          # スラッシュコマンド
 │   └── skills/            # スキル
@@ -207,7 +214,7 @@ signalcompose/godot-mcp は、オリジナルの ee0pdt/Godot-MCP を参考に�
 
 - ✅ **Claude Code への最適化** - プラグイン構造、スラッシュコマンド
 - ✅ **セキュリティ** - 入力バリデーション、エラーサニタイズ
-- ✅ **品質保証** - 166件のテスト、CI/CD
+- ✅ **品質保証** - 172件のテスト、CI/CD
 - ✅ **開発体験** - ESLint, Prettier, Husky
 - ✅ **保守性** - 構造化エラー、詳細ログ
 
