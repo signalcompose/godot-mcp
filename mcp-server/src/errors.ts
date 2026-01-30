@@ -18,17 +18,25 @@ export const ErrorCode = {
 export type ErrorCodeType = (typeof ErrorCode)[keyof typeof ErrorCode];
 
 /**
+ * Type guard to check if a string is a valid ErrorCodeType
+ */
+export function isValidErrorCode(code: string): code is ErrorCodeType {
+  return Object.values(ErrorCode).includes(code as ErrorCodeType);
+}
+
+/**
  * Structured error class for Godot MCP Server
  */
 export class GodotMCPError extends Error {
   readonly code: ErrorCodeType;
-  readonly details?: Record<string, unknown>;
+  readonly details?: Readonly<Record<string, unknown>>;
 
   constructor(code: ErrorCodeType, message: string, details?: Record<string, unknown>) {
     super(message);
     this.name = 'GodotMCPError';
     this.code = code;
-    this.details = details;
+    // Freeze details to prevent mutation
+    this.details = details ? Object.freeze({ ...details }) : undefined;
 
     // Maintains proper stack trace for where error was thrown (V8 engines)
     if (Error.captureStackTrace) {
@@ -38,8 +46,19 @@ export class GodotMCPError extends Error {
 }
 
 export interface SanitizedError {
-  code: string;
+  code: ErrorCodeType;
   message: string;
+}
+
+/** Interface for Zod validation errors */
+interface ZodIssue {
+  path: (string | number)[];
+  message: string;
+}
+
+interface ZodErrorLike {
+  name: 'ZodError';
+  issues?: ZodIssue[];
 }
 
 /**
@@ -48,11 +67,16 @@ export interface SanitizedError {
 export function sanitizeError(error: unknown): SanitizedError {
   // Handle null/undefined/non-object errors
   if (error === null || error === undefined || typeof error !== 'object') {
+    console.error('[Godot MCP] sanitizeError received non-object error:', typeof error);
     return { code: ErrorCode.OPERATION_FAILED, message: 'The operation failed' };
   }
 
   // Handle GodotMCPError - use its code and sanitized message
   if (error instanceof GodotMCPError) {
+    // Log details for debugging (not exposed to client)
+    if (error.details) {
+      console.error('[Godot MCP] GodotMCPError details:', error.details);
+    }
     return { code: error.code, message: error.message };
   }
 
@@ -78,8 +102,21 @@ export function sanitizeError(error: unknown): SanitizedError {
     return { code: ErrorCode.TIMEOUT, message: 'The operation timed out' };
   }
 
-  // Validation errors (Zod)
+  // Validation errors (Zod) - extract field-level details
   if (err.name === 'ZodError') {
+    const zodError = err as unknown as ZodErrorLike;
+    const issues = zodError.issues || [];
+    if (issues.length > 0) {
+      // Extract up to 3 field errors for the message
+      const fieldErrors = issues
+        .slice(0, 3)
+        .map((i) => `${i.path.join('.')}: ${i.message}`)
+        .join('; ');
+      return {
+        code: ErrorCode.VALIDATION_ERROR,
+        message: `Invalid parameters: ${fieldErrors}`,
+      };
+    }
     return { code: ErrorCode.VALIDATION_ERROR, message: 'Invalid parameters provided' };
   }
 
