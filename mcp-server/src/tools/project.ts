@@ -114,6 +114,7 @@ export const projectTools = {
       setting: z.string().describe('Setting path (e.g., "interface/editor/editor_language")'),
     }),
     execute: async (params: { setting: string }) => {
+      validateSettingsCategory(params.setting);
       const client = getGodotClient();
       return await client.sendRequest('project.get_editor_setting', params);
     },
@@ -129,6 +130,7 @@ export const projectTools = {
       value: z.unknown().describe('Value to set for the setting'),
     }),
     execute: async (params: { setting: string; value: unknown }) => {
+      validateSettingsCategory(params.setting);
       const client = getGodotClient();
       return await client.sendRequest('project.set_editor_setting', params);
     },

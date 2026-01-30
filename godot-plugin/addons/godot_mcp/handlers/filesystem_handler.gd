@@ -21,7 +21,7 @@ func handle_scan(_params: Dictionary) -> Dictionary:
 	filesystem.scan()
 
 	return {"result": {
-		"success": true,
+		"initiated": true,
 		"message": "Filesystem scan initiated",
 		"note": "Scan runs asynchronously. Check editor for completion status."
 	}}

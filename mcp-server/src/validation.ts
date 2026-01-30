@@ -160,6 +160,11 @@ export function validateTypeHint(hint: string): void {
   if (!/^[a-zA-Z_][a-zA-Z0-9_.]*$/.test(hint)) {
     throw new Error('Invalid type hint: must be a valid Godot type name');
   }
+
+  // Check for malformed namespace paths (trailing or consecutive dots)
+  if (hint.endsWith('.') || hint.includes('..')) {
+    throw new Error('Invalid type hint: malformed namespace path');
+  }
 }
 
 /**
@@ -182,5 +187,10 @@ export function validateSettingsCategory(category: string): void {
   // Allow: alphanumeric, underscore, forward slash for hierarchy. Must start with letter or underscore
   if (!/^[a-zA-Z_][a-zA-Z0-9_/]*$/.test(category)) {
     throw new Error('Invalid settings category: must be a valid category path');
+  }
+
+  // Check for malformed paths (trailing or consecutive slashes)
+  if (category.endsWith('/') || category.includes('//')) {
+    throw new Error('Invalid settings category: malformed path');
   }
 }

@@ -97,6 +97,7 @@ func handle_pause(params: Dictionary) -> Dictionary:
 
 	# AnimationPlayer doesn't have a direct pause method
 	# We use the speed_scale or process mode
+	var original_speed_scale = player.speed_scale
 	if paused:
 		if player.speed_scale != 0.0:
 			push_warning("[Godot MCP] Pausing animation resets speed_scale to 0 (was: %f)" % player.speed_scale)
@@ -104,11 +105,18 @@ func handle_pause(params: Dictionary) -> Dictionary:
 	else:
 		player.speed_scale = 1.0
 
-	return {"result": {
+	var result = {
 		"node_path": str(player.get_path()),
 		"paused": paused,
-		"current_animation": player.current_animation
-	}}
+		"current_animation": player.current_animation,
+		"speed_scale": player.speed_scale
+	}
+	# Include original speed_scale when pausing so caller can restore it
+	if paused and original_speed_scale != 0.0 and original_speed_scale != 1.0:
+		result["original_speed_scale"] = original_speed_scale
+		result["note"] = "Original speed_scale was %f. Use animation.play with custom_speed to restore." % original_speed_scale
+
+	return {"result": result}
 
 func handle_get_animations(params: Dictionary) -> Dictionary:
 	var node_path = params.get("node_path", "")

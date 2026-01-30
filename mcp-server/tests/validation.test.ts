@@ -352,6 +352,16 @@ describe('validateTypeHint', () => {
       const longHint = 'a'.repeat(257);
       expect(() => validateTypeHint(longHint)).toThrow('too long');
     });
+
+    it('should reject trailing dots', () => {
+      expect(() => validateTypeHint('Node.')).toThrow('malformed namespace path');
+      expect(() => validateTypeHint('Control.Theme.')).toThrow('malformed namespace path');
+    });
+
+    it('should reject consecutive dots', () => {
+      expect(() => validateTypeHint('Node..Child')).toThrow('malformed namespace path');
+      expect(() => validateTypeHint('A..B..C')).toThrow('malformed namespace path');
+    });
   });
 });
 
@@ -414,6 +424,16 @@ describe('validateSettingsCategory', () => {
     it('should reject excessively long categories', () => {
       const longCategory = 'a'.repeat(257);
       expect(() => validateSettingsCategory(longCategory)).toThrow('too long');
+    });
+
+    it('should reject trailing slashes', () => {
+      expect(() => validateSettingsCategory('rendering/')).toThrow('malformed path');
+      expect(() => validateSettingsCategory('application/config/')).toThrow('malformed path');
+    });
+
+    it('should reject consecutive slashes', () => {
+      expect(() => validateSettingsCategory('a//b')).toThrow('malformed path');
+      expect(() => validateSettingsCategory('rendering//quality')).toThrow('malformed path');
     });
   });
 });

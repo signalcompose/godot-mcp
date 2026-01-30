@@ -9,6 +9,7 @@ import {
   validateScriptPath,
   validateScenePath,
   validateIdentifier,
+  validateFilterPattern,
 } from '../validation.js';
 
 export const nodeTools = {
@@ -281,6 +282,7 @@ export const nodeTools = {
       owned?: boolean;
     }) => {
       validateNodePath(params.node_path);
+      validateFilterPattern(params.pattern, 'node pattern');
       if (params.type) {
         validateIdentifier(params.type, 'type filter');
       }
