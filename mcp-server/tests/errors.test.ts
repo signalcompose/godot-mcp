@@ -3,7 +3,79 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { sanitizeError } from '../src/errors.js';
+import { sanitizeError, GodotMCPError, ErrorCode, isValidErrorCode } from '../src/errors.js';
+
+describe('GodotMCPError', () => {
+  it('should create error with code and message', () => {
+    const error = new GodotMCPError(ErrorCode.VALIDATION_ERROR, 'Invalid input');
+    expect(error.code).toBe('VALIDATION_ERROR');
+    expect(error.message).toBe('Invalid input');
+    expect(error.name).toBe('GodotMCPError');
+    expect(error.details).toBeUndefined();
+  });
+
+  it('should create error with details', () => {
+    const error = new GodotMCPError(ErrorCode.NOT_FOUND, 'Resource not found', {
+      path: 'res://test.tscn',
+      type: 'scene',
+    });
+    expect(error.code).toBe('NOT_FOUND');
+    expect(error.details).toEqual({ path: 'res://test.tscn', type: 'scene' });
+  });
+
+  it('should be instance of Error', () => {
+    const error = new GodotMCPError(ErrorCode.OPERATION_FAILED, 'Failed');
+    expect(error).toBeInstanceOf(Error);
+    expect(error).toBeInstanceOf(GodotMCPError);
+  });
+
+  it('should have proper stack trace', () => {
+    const error = new GodotMCPError(ErrorCode.TIMEOUT, 'Timed out');
+    expect(error.stack).toBeDefined();
+    expect(error.stack).toContain('GodotMCPError');
+  });
+
+  it('should handle empty details object', () => {
+    const error = new GodotMCPError(ErrorCode.OPERATION_FAILED, 'Failed', {});
+    expect(error.details).toEqual({});
+    expect(error.details).toBeDefined();
+  });
+
+  it('should freeze details to prevent mutation', () => {
+    const error = new GodotMCPError(ErrorCode.NOT_FOUND, 'Not found', {
+      path: 'original',
+    });
+    expect(Object.isFrozen(error.details)).toBe(true);
+    // Attempting to modify should throw in strict mode or be ignored
+    expect(() => {
+      (error.details as Record<string, unknown>).path = 'modified';
+    }).toThrow();
+  });
+
+  it('should accept all valid error codes', () => {
+    const codes = Object.values(ErrorCode);
+    for (const code of codes) {
+      const error = new GodotMCPError(code, 'Test message');
+      expect(error.code).toBe(code);
+    }
+  });
+});
+
+describe('isValidErrorCode', () => {
+  it('should return true for valid error codes', () => {
+    expect(isValidErrorCode('VALIDATION_ERROR')).toBe(true);
+    expect(isValidErrorCode('CONNECTION_ERROR')).toBe(true);
+    expect(isValidErrorCode('TIMEOUT')).toBe(true);
+    expect(isValidErrorCode('GODOT_ERROR')).toBe(true);
+    expect(isValidErrorCode('NOT_FOUND')).toBe(true);
+  });
+
+  it('should return false for invalid error codes', () => {
+    expect(isValidErrorCode('INVALID_CODE')).toBe(false);
+    expect(isValidErrorCode('')).toBe(false);
+    expect(isValidErrorCode('validation_error')).toBe(false);
+  });
+});
 
 describe('sanitizeError', () => {
   describe('file system errors', () => {
@@ -67,12 +139,45 @@ describe('sanitizeError', () => {
   });
 
   describe('validation errors', () => {
-    it('should sanitize ZodError', () => {
+    it('should sanitize ZodError without issues', () => {
       const error = new Error('Invalid input');
       error.name = 'ZodError';
       const result = sanitizeError(error);
       expect(result.code).toBe('VALIDATION_ERROR');
       expect(result.message).toBe('Invalid parameters provided');
+    });
+
+    it('should extract field-level details from ZodError', () => {
+      const error = new Error('Validation failed') as Error & {
+        issues: Array<{ path: string[]; message: string }>;
+      };
+      error.name = 'ZodError';
+      error.issues = [
+        { path: ['path'], message: 'Required' },
+        { path: ['name'], message: 'String expected' },
+      ];
+      const result = sanitizeError(error);
+      expect(result.code).toBe('VALIDATION_ERROR');
+      expect(result.message).toContain('path: Required');
+      expect(result.message).toContain('name: String expected');
+    });
+
+    it('should limit ZodError field details to 3 fields', () => {
+      const error = new Error('Validation failed') as Error & {
+        issues: Array<{ path: string[]; message: string }>;
+      };
+      error.name = 'ZodError';
+      error.issues = [
+        { path: ['field1'], message: 'Error 1' },
+        { path: ['field2'], message: 'Error 2' },
+        { path: ['field3'], message: 'Error 3' },
+        { path: ['field4'], message: 'Error 4' },
+      ];
+      const result = sanitizeError(error);
+      expect(result.message).toContain('field1');
+      expect(result.message).toContain('field2');
+      expect(result.message).toContain('field3');
+      expect(result.message).not.toContain('field4');
     });
   });
 
@@ -88,6 +193,24 @@ describe('sanitizeError', () => {
       const error = new Error('Cannot access ../../../etc/passwd');
       const result = sanitizeError(error);
       expect(result.code).toBe('INVALID_PATH');
+    });
+  });
+
+  describe('GodotMCPError handling', () => {
+    it('should preserve GodotMCPError code and message', () => {
+      const error = new GodotMCPError(ErrorCode.GODOT_ERROR, 'Scene not found');
+      const result = sanitizeError(error);
+      expect(result.code).toBe('GODOT_ERROR');
+      expect(result.message).toBe('Scene not found');
+    });
+
+    it('should not expose GodotMCPError details', () => {
+      const error = new GodotMCPError(ErrorCode.NOT_FOUND, 'Resource not found', {
+        internalPath: '/secret/path',
+      });
+      const result = sanitizeError(error);
+      expect(JSON.stringify(result)).not.toContain('internalPath');
+      expect(JSON.stringify(result)).not.toContain('/secret/path');
     });
   });
 

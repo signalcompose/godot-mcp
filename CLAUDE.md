@@ -75,9 +75,13 @@ Method naming: `{category}.{action}` maps to `handlers/{category}_handler.gd::ha
 - `godot-plugin/addons/godot_mcp/plugin.gd` - WebSocket server, request routing
 - `plugins/godot-mcp/.mcp.json` - MCP server configuration for distribution
 
-## Documentation Structure
+## Development Principles
 
-Follow DDD (Documentation Driven Development):
+### DDD (Documentation Driven Development)
+
+Write documentation BEFORE or WITH implementation changes.
+
+Documentation structure:
 - `docs/INDEX.md` - Central documentation index
 - `docs/requirements.md` - Functional/non-functional requirements
 - `docs/specifications.md` - API specifications
@@ -85,4 +89,70 @@ Follow DDD (Documentation Driven Development):
 - `docs/development-guide.md` - Development workflow
 - `docs/onboarding.md` - New contributor guide
 
-Update docs BEFORE or WITH implementation changes.
+### TDD (Test Driven Development)
+
+Write tests before implementation:
+1. Write a failing test
+2. Write minimal code to pass
+3. Refactor
+
+Test location: `mcp-server/tests/`
+
+### DRY (Don't Repeat Yourself)
+
+Avoid code duplication:
+- Extract common logic into shared utilities
+- Use constants for repeated values
+- Prefer composition over copy-paste
+
+## Git Workflow
+
+**This project uses Git Flow. Follow these rules strictly.**
+
+### Protected Branches
+
+- `main` - Production releases only
+- `develop` - Integration branch (if exists)
+
+### Branch Rules
+
+1. **NEVER commit directly to `main` or `develop`**
+2. **Always create a feature branch for any changes**
+3. **Use Pull Requests for merging**
+
+### Branch Naming
+
+```
+feature/<description>    # New features
+fix/<description>        # Bug fixes
+docs/<description>       # Documentation updates
+refactor/<description>   # Code refactoring
+```
+
+### Workflow
+
+1. Create feature branch from `develop` (or `main` if no `develop`):
+   ```bash
+   git checkout -b feature/my-feature
+   ```
+
+2. Make changes and commit
+
+3. Push and create Pull Request:
+   ```bash
+   git push -u origin feature/my-feature
+   ```
+
+4. After PR review and merge, delete the feature branch
+
+### Pre-Work Checklist
+
+Before starting any work:
+```bash
+git branch --show-current  # Verify NOT on main/develop
+```
+
+If on protected branch, switch immediately:
+```bash
+git checkout -b feature/<description>
+```
