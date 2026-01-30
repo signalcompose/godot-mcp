@@ -4,7 +4,12 @@
 
 import { z } from 'zod';
 import { getGodotClient } from '../godot-client.js';
-import { validateNodePath, validateScriptPath, validateIdentifier } from '../validation.js';
+import {
+  validateNodePath,
+  validateScriptPath,
+  validateScenePath,
+  validateIdentifier,
+} from '../validation.js';
 
 export const nodeTools = {
   /**
@@ -158,6 +163,48 @@ export const nodeTools = {
       validateScriptPath(params.script_path);
       const client = getGodotClient();
       return await client.sendRequest('node.attach_script', params);
+    },
+  },
+
+  /**
+   * Instance a scene as a child node
+   */
+  instance_scene: {
+    description: 'Instance a scene (.tscn) as a child of a node in the current scene',
+    parameters: z.object({
+      scene_path: z
+        .string()
+        .describe('Path to the scene file to instance (e.g., "res://scenes/enemy.tscn")'),
+      parent_path: z.string().describe('Path to the parent node (e.g., ".", "World/Enemies")'),
+      name: z.string().optional().describe('Custom name for the instanced node'),
+    }),
+    execute: async (params: { scene_path: string; parent_path: string; name?: string }) => {
+      validateScenePath(params.scene_path);
+      validateNodePath(params.parent_path);
+      if (params.name) {
+        validateNodePath(params.name);
+      }
+      const client = getGodotClient();
+      return await client.sendRequest('node.instance', params);
+    },
+  },
+
+  /**
+   * Duplicate a node
+   */
+  duplicate_node: {
+    description: 'Duplicate a node in the current scene',
+    parameters: z.object({
+      node_path: z.string().describe('Path to the node to duplicate'),
+      new_name: z.string().optional().describe('Custom name for the duplicated node'),
+    }),
+    execute: async (params: { node_path: string; new_name?: string }) => {
+      validateNodePath(params.node_path);
+      if (params.new_name) {
+        validateNodePath(params.new_name);
+      }
+      const client = getGodotClient();
+      return await client.sendRequest('node.duplicate', params);
     },
   },
 };

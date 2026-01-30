@@ -316,3 +316,97 @@ func _deserialize_value(value: Variant) -> Variant:
 			var a = value.get("a", 1.0)
 			return Color(value.r, value.g, value.b, a)
 	return value
+
+func handle_instance(params: Dictionary) -> Dictionary:
+	var scene_path = params.get("scene_path", "")
+	var parent_path = params.get("parent_path", ".")
+	var instance_name = params.get("name", "")
+
+	if scene_path.is_empty():
+		return {"error": "Scene path is required"}
+
+	if not scene_path.begins_with("res://"):
+		scene_path = "res://" + scene_path
+
+	if not FileAccess.file_exists(scene_path):
+		return {"error": "Scene file not found: %s" % scene_path}
+
+	var root = _get_edited_scene_root()
+	if not root:
+		return {"error": "No scene is currently being edited"}
+
+	var parent = _find_node_by_path(root, parent_path)
+	if not parent:
+		return {"error": "Parent node not found: %s" % parent_path}
+
+	# Load and instantiate the scene
+	var packed_scene = load(scene_path) as PackedScene
+	if not packed_scene:
+		return {"error": "Failed to load scene: %s" % scene_path}
+
+	var instance = packed_scene.instantiate()
+	if not instance:
+		return {"error": "Failed to instantiate scene: %s" % scene_path}
+
+	# Set name if provided
+	if not instance_name.is_empty():
+		instance.name = instance_name
+
+	# Add to parent and set owner
+	parent.add_child(instance)
+	instance.owner = root
+
+	# Set owner for all children recursively
+	_set_owner_recursive(instance, root)
+
+	return {"result": {
+		"node_path": str(instance.get_path()),
+		"node_name": instance.name,
+		"scene_path": scene_path
+	}}
+
+func _set_owner_recursive(node: Node, owner: Node) -> void:
+	for child in node.get_children():
+		child.owner = owner
+		_set_owner_recursive(child, owner)
+
+func handle_duplicate(params: Dictionary) -> Dictionary:
+	var node_path = params.get("node_path", "")
+	var new_name = params.get("new_name", "")
+
+	if node_path.is_empty():
+		return {"error": "Node path is required"}
+
+	var root = _get_edited_scene_root()
+	if not root:
+		return {"error": "No scene is currently being edited"}
+
+	if node_path == "." or node_path == root.name:
+		return {"error": "Cannot duplicate the root node"}
+
+	var node = _find_node_by_path(root, node_path)
+	if not node:
+		return {"error": "Node not found: %s" % node_path}
+
+	# Duplicate the node (DUPLICATE_SIGNALS | DUPLICATE_GROUPS | DUPLICATE_SCRIPTS)
+	var duplicate = node.duplicate(15)
+	if not duplicate:
+		return {"error": "Failed to duplicate node: %s" % node_path}
+
+	# Set name if provided
+	if not new_name.is_empty():
+		duplicate.name = new_name
+
+	# Add to the same parent
+	var parent = node.get_parent()
+	parent.add_child(duplicate)
+	duplicate.owner = root
+
+	# Set owner for all children recursively
+	_set_owner_recursive(duplicate, root)
+
+	return {"result": {
+		"original_path": str(node.get_path()),
+		"duplicate_path": str(duplicate.get_path()),
+		"duplicate_name": duplicate.name
+	}}

@@ -265,3 +265,227 @@ func handle_add_function(params: Dictionary) -> Dictionary:
 		"function_name": function_name,
 		"success": true
 	}}
+
+func handle_add_signal(params: Dictionary) -> Dictionary:
+	var path = params.get("path", "")
+	var signal_name = params.get("signal_name", "")
+	var signal_parameters = params.get("parameters", [])
+
+	if path.is_empty():
+		return {"error": "Script path is required"}
+
+	if signal_name.is_empty():
+		return {"error": "Signal name is required"}
+
+	if not path.begins_with("res://"):
+		path = "res://" + path
+
+	if not FileAccess.file_exists(path):
+		return {"error": "Script file not found: %s" % path}
+
+	var file = FileAccess.open(path, FileAccess.READ)
+	if not file:
+		return {"error": "Failed to open script: %s" % path}
+
+	var content = file.get_as_text()
+	file.close()
+
+	# Build signal definition
+	var signal_def = "signal %s" % signal_name
+	if signal_parameters.size() > 0:
+		var param_strings = []
+		for param in signal_parameters:
+			if param is Dictionary:
+				var param_name = param.get("name", "")
+				var param_type = param.get("type", "")
+				if not param_name.is_empty():
+					if not param_type.is_empty():
+						param_strings.append("%s: %s" % [param_name, param_type])
+					else:
+						param_strings.append(param_name)
+			elif param is String:
+				param_strings.append(param)
+		signal_def += "(%s)" % ", ".join(param_strings)
+	signal_def += "\n"
+
+	# Find where to insert the signal (after extends/class_name, before first var/func)
+	var lines = content.split("\n")
+	var insert_index = 0
+	var found_extends = false
+	var found_class_name = false
+
+	for i in range(lines.size()):
+		var line = lines[i].strip_edges()
+		if line.begins_with("extends "):
+			found_extends = true
+			insert_index = i + 1
+		elif line.begins_with("class_name "):
+			found_class_name = true
+			insert_index = i + 1
+		elif line.begins_with("signal "):
+			insert_index = i + 1
+		elif line.begins_with("var ") or line.begins_with("@export") or line.begins_with("func ") or line.begins_with("@onready"):
+			break
+
+	# Insert the signal
+	lines.insert(insert_index, signal_def)
+	content = "\n".join(lines)
+
+	file = FileAccess.open(path, FileAccess.WRITE)
+	if not file:
+		return {"error": "Failed to write to script: %s" % path}
+
+	file.store_string(content)
+	file.close()
+
+	return {"result": {
+		"path": path,
+		"signal_name": signal_name,
+		"success": true
+	}}
+
+func handle_add_export(params: Dictionary) -> Dictionary:
+	var path = params.get("path", "")
+	var var_name = params.get("var_name", "")
+	var var_type = params.get("type", "")
+	var default_value = params.get("default_value", "")
+	var hint = params.get("hint", "")
+
+	if path.is_empty():
+		return {"error": "Script path is required"}
+
+	if var_name.is_empty():
+		return {"error": "Variable name is required"}
+
+	if var_type.is_empty():
+		return {"error": "Variable type is required"}
+
+	if not path.begins_with("res://"):
+		path = "res://" + path
+
+	if not FileAccess.file_exists(path):
+		return {"error": "Script file not found: %s" % path}
+
+	var file = FileAccess.open(path, FileAccess.READ)
+	if not file:
+		return {"error": "Failed to open script: %s" % path}
+
+	var content = file.get_as_text()
+	file.close()
+
+	# Build export variable definition
+	var var_def = "@export"
+	if not hint.is_empty():
+		var_def += "_%s" % hint
+	var_def += " var %s: %s" % [var_name, var_type]
+	if not default_value.is_empty():
+		var_def += " = %s" % default_value
+	var_def += "\n"
+
+	# Find where to insert (after signals, before functions)
+	var lines = content.split("\n")
+	var insert_index = 0
+	var found_export_section = false
+
+	for i in range(lines.size()):
+		var line = lines[i].strip_edges()
+		if line.begins_with("extends ") or line.begins_with("class_name "):
+			insert_index = i + 1
+		elif line.begins_with("signal "):
+			insert_index = i + 1
+		elif line.begins_with("@export"):
+			insert_index = i + 1
+			found_export_section = true
+		elif line.begins_with("var ") or line.begins_with("@onready"):
+			if not found_export_section:
+				insert_index = i
+				break
+			insert_index = i + 1
+		elif line.begins_with("func "):
+			break
+
+	# Insert the variable
+	lines.insert(insert_index, var_def)
+	content = "\n".join(lines)
+
+	file = FileAccess.open(path, FileAccess.WRITE)
+	if not file:
+		return {"error": "Failed to write to script: %s" % path}
+
+	file.store_string(content)
+	file.close()
+
+	return {"result": {
+		"path": path,
+		"var_name": var_name,
+		"type": var_type,
+		"success": true
+	}}
+
+func handle_add_property(params: Dictionary) -> Dictionary:
+	var path = params.get("path", "")
+	var var_name = params.get("var_name", "")
+	var var_type = params.get("type", "")
+	var default_value = params.get("default_value", "")
+
+	if path.is_empty():
+		return {"error": "Script path is required"}
+
+	if var_name.is_empty():
+		return {"error": "Variable name is required"}
+
+	if not path.begins_with("res://"):
+		path = "res://" + path
+
+	if not FileAccess.file_exists(path):
+		return {"error": "Script file not found: %s" % path}
+
+	var file = FileAccess.open(path, FileAccess.READ)
+	if not file:
+		return {"error": "Failed to open script: %s" % path}
+
+	var content = file.get_as_text()
+	file.close()
+
+	# Build variable definition
+	var var_def = "var %s" % var_name
+	if not var_type.is_empty():
+		var_def += ": %s" % var_type
+	if not default_value.is_empty():
+		var_def += " = %s" % default_value
+	var_def += "\n"
+
+	# Find where to insert (after exports, before functions)
+	var lines = content.split("\n")
+	var insert_index = 0
+
+	for i in range(lines.size()):
+		var line = lines[i].strip_edges()
+		if line.begins_with("extends ") or line.begins_with("class_name "):
+			insert_index = i + 1
+		elif line.begins_with("signal "):
+			insert_index = i + 1
+		elif line.begins_with("@export") or line.begins_with("@onready"):
+			insert_index = i + 1
+		elif line.begins_with("var "):
+			insert_index = i + 1
+		elif line.begins_with("func "):
+			break
+
+	# Insert the variable
+	lines.insert(insert_index, var_def)
+	content = "\n".join(lines)
+
+	file = FileAccess.open(path, FileAccess.WRITE)
+	if not file:
+		return {"error": "Failed to write to script: %s" % path}
+
+	file.store_string(content)
+	file.close()
+
+	return {"result": {
+		"path": path,
+		"var_name": var_name,
+		"type": var_type if not var_type.is_empty() else "Variant",
+		"success": true
+	}}

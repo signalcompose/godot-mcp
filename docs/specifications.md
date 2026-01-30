@@ -223,6 +223,62 @@ Add a function to a script.
 | `return_type` | string | No | Return type |
 | `body` | string | No | Function body |
 
+#### `add_signal`
+Add a signal definition to a script.
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `path` | string | Yes | Script file path |
+| `signal_name` | string | Yes | Signal name |
+| `parameters` | array | No | Signal parameters (objects with `name` and optional `type`) |
+
+**Example**:
+```json
+{
+  "path": "res://scripts/player.gd",
+  "signal_name": "health_changed",
+  "parameters": [
+    {"name": "old_value", "type": "int"},
+    {"name": "new_value", "type": "int"}
+  ]
+}
+```
+
+#### `add_export`
+Add an @export variable to a script.
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `path` | string | Yes | Script file path |
+| `var_name` | string | Yes | Variable name |
+| `type` | string | Yes | Variable type (int, float, String, etc.) |
+| `default_value` | string | No | Default value |
+| `hint` | string | No | Export hint (range, enum, flags) |
+
+**Example**:
+```json
+{
+  "path": "res://scripts/player.gd",
+  "var_name": "speed",
+  "type": "float",
+  "default_value": "100.0",
+  "hint": "range(0.0, 500.0)"
+}
+```
+
+#### `add_property`
+Add a variable to a script.
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `path` | string | Yes | Script file path |
+| `var_name` | string | Yes | Variable name |
+| `type` | string | No | Variable type |
+| `default_value` | string | No | Default value |
+
 ### Node Tools
 
 #### `add_node`
@@ -299,6 +355,43 @@ Attach script to node.
 |------|------|----------|-------------|
 | `node_path` | string | Yes | Node path |
 | `script_path` | string | Yes | Script file path |
+
+#### `instance_scene`
+Instance a scene as a child node.
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `scene_path` | string | Yes | Path to scene file (.tscn) |
+| `parent_path` | string | Yes | Parent node path |
+| `name` | string | No | Custom name for instance |
+
+**Returns**:
+```json
+{
+  "node_path": "/root/Main/Enemy",
+  "node_name": "Enemy",
+  "scene_path": "res://scenes/enemy.tscn"
+}
+```
+
+#### `duplicate_node`
+Duplicate a node in the scene.
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `node_path` | string | Yes | Node path to duplicate |
+| `new_name` | string | No | Custom name for duplicate |
+
+**Returns**:
+```json
+{
+  "original_path": "/root/Main/Enemy",
+  "duplicate_path": "/root/Main/Enemy2",
+  "duplicate_name": "Enemy2"
+}
+```
 
 ### Runtime Tools
 

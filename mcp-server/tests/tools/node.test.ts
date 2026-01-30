@@ -239,4 +239,114 @@ describe('nodeTools', () => {
       ).rejects.toThrow('traversal');
     });
   });
+
+  describe('instance_scene', () => {
+    it('should require scene_path and parent_path', () => {
+      expect(() => nodeTools.instance_scene.parameters.parse({})).toThrow();
+      expect(() =>
+        nodeTools.instance_scene.parameters.parse({ scene_path: 'res://enemy.tscn' })
+      ).toThrow();
+    });
+
+    it('should accept valid parameters', () => {
+      const params = nodeTools.instance_scene.parameters.parse({
+        scene_path: 'res://scenes/enemy.tscn',
+        parent_path: 'World/Enemies',
+      });
+      expect(params.scene_path).toBe('res://scenes/enemy.tscn');
+      expect(params.parent_path).toBe('World/Enemies');
+    });
+
+    it('should accept optional name parameter', () => {
+      const params = nodeTools.instance_scene.parameters.parse({
+        scene_path: 'res://scenes/enemy.tscn',
+        parent_path: '.',
+        name: 'Enemy1',
+      });
+      expect(params.name).toBe('Enemy1');
+    });
+
+    it('should validate scene path extension', async () => {
+      await expect(
+        nodeTools.instance_scene.execute({
+          scene_path: 'res://scripts/player.gd',
+          parent_path: '.',
+        })
+      ).rejects.toThrow('not allowed');
+    });
+
+    it('should reject path traversal in scene path', async () => {
+      await expect(
+        nodeTools.instance_scene.execute({
+          scene_path: 'res://../../../etc/passwd.tscn',
+          parent_path: '.',
+        })
+      ).rejects.toThrow('traversal');
+    });
+
+    it('should validate parent path', async () => {
+      await expect(
+        nodeTools.instance_scene.execute({
+          scene_path: 'res://scenes/enemy.tscn',
+          parent_path: 'Parent\0Path',
+        })
+      ).rejects.toThrow('Invalid characters');
+    });
+
+    it('should validate optional name', async () => {
+      await expect(
+        nodeTools.instance_scene.execute({
+          scene_path: 'res://scenes/enemy.tscn',
+          parent_path: '.',
+          name: 'Bad\nName',
+        })
+      ).rejects.toThrow('Invalid characters');
+    });
+  });
+
+  describe('duplicate_node', () => {
+    it('should require node_path', () => {
+      expect(() => nodeTools.duplicate_node.parameters.parse({})).toThrow();
+    });
+
+    it('should accept valid parameters', () => {
+      const params = nodeTools.duplicate_node.parameters.parse({
+        node_path: 'World/Player',
+      });
+      expect(params.node_path).toBe('World/Player');
+    });
+
+    it('should accept optional new_name parameter', () => {
+      const params = nodeTools.duplicate_node.parameters.parse({
+        node_path: 'World/Enemy',
+        new_name: 'Enemy2',
+      });
+      expect(params.new_name).toBe('Enemy2');
+    });
+
+    it('should validate node path', async () => {
+      await expect(
+        nodeTools.duplicate_node.execute({
+          node_path: 'Node\0Path',
+        })
+      ).rejects.toThrow('Invalid characters');
+    });
+
+    it('should validate optional new_name', async () => {
+      await expect(
+        nodeTools.duplicate_node.execute({
+          node_path: 'ValidNode',
+          new_name: 'New\rName',
+        })
+      ).rejects.toThrow('Invalid characters');
+    });
+
+    it('should reject too long node path', async () => {
+      await expect(
+        nodeTools.duplicate_node.execute({
+          node_path: 'A'.repeat(1001),
+        })
+      ).rejects.toThrow('too long');
+    });
+  });
 });

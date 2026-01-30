@@ -41,10 +41,12 @@ Connect Claude Code to Godot 4.x game engine via Model Context Protocol (MCP).
 - List all GDScript files
 - Read script content and metadata (functions, signals, properties)
 - Create and modify scripts
-- Add functions to existing scripts
+- Add functions, signals, and variables to existing scripts
 
 ### Node Operations
 - Add nodes to scenes
+- Instance scenes as child nodes
+- Duplicate existing nodes
 - Modify node properties
 - Delete nodes
 - Rename and reparent nodes
@@ -147,6 +149,8 @@ Add to your MCP settings (`.mcp.json` or Claude Code settings):
 
 ## Usage
 
+> **Detailed Guide**: See [User Guide](docs/user-guide.md) | [ユーザーガイド (日本語)](docs/user-guide.ja.md)
+
 ### Slash Commands
 
 - `/godot-mcp:setup` - Install Godot plugin to your project
@@ -186,7 +190,12 @@ Add to your MCP settings (`.mcp.json` or Claude Code settings):
 | `modify_script` | Modify script content |
 | `get_script_metadata` | Get script metadata |
 | `add_function` | Add function to script |
+| `add_signal` | Add signal to script |
+| `add_export` | Add @export variable to script |
+| `add_property` | Add variable to script |
 | `add_node` | Add node to scene |
+| `instance_scene` | Instance scene as child node |
+| `duplicate_node` | Duplicate a node |
 | `modify_node` | Modify node properties |
 | `delete_node` | Delete node from scene |
 | `get_node_info` | Get node information |

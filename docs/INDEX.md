@@ -10,6 +10,8 @@ This is the central index for all project documentation.
 | [Specifications](specifications.md) | System specifications and API reference | 2026-01-30 |
 | [Architecture](architecture.md) | System architecture and design decisions | 2026-01-30 |
 | [Development Guide](development-guide.md) | Development workflow and conventions | 2026-01-30 |
+| [User Guide](user-guide.md) | End-user guide with examples | 2026-01-30 |
+| [ユーザーガイド](user-guide.ja.md) | 日本語ユーザーガイド | 2026-01-30 |
 
 ## Supporting Documents
 
@@ -17,7 +19,6 @@ This is the central index for all project documentation.
 |----------|-------------|
 | [Onboarding](onboarding.md) | New contributor guide |
 | [research/](research/) | Technical research and investigations |
-| [notes/](notes/) | Development notes and comparisons |
 
 ## Quick Links
 

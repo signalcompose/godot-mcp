@@ -154,4 +154,187 @@ describe('scriptTools', () => {
       ).rejects.toThrow('too large');
     });
   });
+
+  describe('add_signal', () => {
+    it('should require path and signal_name', () => {
+      expect(() => scriptTools.add_signal.parameters.parse({})).toThrow();
+      expect(() => scriptTools.add_signal.parameters.parse({ path: 'res://test.gd' })).toThrow();
+    });
+
+    it('should accept valid signal without parameters', () => {
+      const params = scriptTools.add_signal.parameters.parse({
+        path: 'res://scripts/player.gd',
+        signal_name: 'health_changed',
+      });
+      expect(params.signal_name).toBe('health_changed');
+      expect(params.parameters).toBeUndefined();
+    });
+
+    it('should accept signal with parameters', () => {
+      const params = scriptTools.add_signal.parameters.parse({
+        path: 'res://scripts/player.gd',
+        signal_name: 'health_changed',
+        parameters: [
+          { name: 'old_value', type: 'int' },
+          { name: 'new_value', type: 'int' },
+        ],
+      });
+      expect(params.parameters).toHaveLength(2);
+      expect(params.parameters?.[0].name).toBe('old_value');
+      expect(params.parameters?.[0].type).toBe('int');
+    });
+
+    it('should accept parameter without type', () => {
+      const params = scriptTools.add_signal.parameters.parse({
+        path: 'res://scripts/player.gd',
+        signal_name: 'item_collected',
+        parameters: [{ name: 'item' }],
+      });
+      expect(params.parameters?.[0].type).toBeUndefined();
+    });
+
+    it('should validate script path', async () => {
+      await expect(
+        scriptTools.add_signal.execute({
+          path: 'res://scenes/main.tscn',
+          signal_name: 'test_signal',
+        })
+      ).rejects.toThrow('not allowed');
+    });
+
+    it('should validate signal name', async () => {
+      await expect(
+        scriptTools.add_signal.execute({
+          path: 'res://scripts/test.gd',
+          signal_name: 'bad-signal-name',
+        })
+      ).rejects.toThrow('Invalid signal name');
+    });
+
+    it('should validate parameter names', async () => {
+      await expect(
+        scriptTools.add_signal.execute({
+          path: 'res://scripts/test.gd',
+          signal_name: 'valid_signal',
+          parameters: [{ name: 'bad param' }],
+        })
+      ).rejects.toThrow('Invalid parameter name');
+    });
+  });
+
+  describe('add_export', () => {
+    it('should require path, var_name, and type', () => {
+      expect(() => scriptTools.add_export.parameters.parse({})).toThrow();
+      expect(() => scriptTools.add_export.parameters.parse({ path: 'res://test.gd' })).toThrow();
+      expect(() =>
+        scriptTools.add_export.parameters.parse({
+          path: 'res://test.gd',
+          var_name: 'speed',
+        })
+      ).toThrow();
+    });
+
+    it('should accept valid export variable', () => {
+      const params = scriptTools.add_export.parameters.parse({
+        path: 'res://scripts/player.gd',
+        var_name: 'speed',
+        type: 'float',
+      });
+      expect(params.var_name).toBe('speed');
+      expect(params.type).toBe('float');
+    });
+
+    it('should accept optional default value', () => {
+      const params = scriptTools.add_export.parameters.parse({
+        path: 'res://scripts/player.gd',
+        var_name: 'max_health',
+        type: 'int',
+        default_value: '100',
+      });
+      expect(params.default_value).toBe('100');
+    });
+
+    it('should accept optional hint', () => {
+      const params = scriptTools.add_export.parameters.parse({
+        path: 'res://scripts/player.gd',
+        var_name: 'speed',
+        type: 'float',
+        hint: 'range(0.0, 100.0)',
+      });
+      expect(params.hint).toBe('range(0.0, 100.0)');
+    });
+
+    it('should validate script path', async () => {
+      await expect(
+        scriptTools.add_export.execute({
+          path: '/etc/passwd',
+          var_name: 'test',
+          type: 'int',
+        })
+      ).rejects.toThrow('res://');
+    });
+
+    it('should validate variable name', async () => {
+      await expect(
+        scriptTools.add_export.execute({
+          path: 'res://scripts/test.gd',
+          var_name: 'bad var name',
+          type: 'int',
+        })
+      ).rejects.toThrow('Invalid variable name');
+    });
+  });
+
+  describe('add_property', () => {
+    it('should require path and var_name', () => {
+      expect(() => scriptTools.add_property.parameters.parse({})).toThrow();
+      expect(() => scriptTools.add_property.parameters.parse({ path: 'res://test.gd' })).toThrow();
+    });
+
+    it('should accept valid property without type', () => {
+      const params = scriptTools.add_property.parameters.parse({
+        path: 'res://scripts/player.gd',
+        var_name: 'velocity',
+      });
+      expect(params.var_name).toBe('velocity');
+      expect(params.type).toBeUndefined();
+    });
+
+    it('should accept property with type', () => {
+      const params = scriptTools.add_property.parameters.parse({
+        path: 'res://scripts/player.gd',
+        var_name: 'position',
+        type: 'Vector2',
+      });
+      expect(params.type).toBe('Vector2');
+    });
+
+    it('should accept property with default value', () => {
+      const params = scriptTools.add_property.parameters.parse({
+        path: 'res://scripts/player.gd',
+        var_name: 'is_jumping',
+        type: 'bool',
+        default_value: 'false',
+      });
+      expect(params.default_value).toBe('false');
+    });
+
+    it('should validate script path', async () => {
+      await expect(
+        scriptTools.add_property.execute({
+          path: 'res://../../../secret.gd',
+          var_name: 'test',
+        })
+      ).rejects.toThrow('traversal');
+    });
+
+    it('should validate variable name', async () => {
+      await expect(
+        scriptTools.add_property.execute({
+          path: 'res://scripts/test.gd',
+          var_name: '123invalid',
+        })
+      ).rejects.toThrow('Invalid variable name');
+    });
+  });
 });
