@@ -87,6 +87,7 @@ func handle_stop(params: Dictionary) -> Dictionary:
 func handle_pause(params: Dictionary) -> Dictionary:
 	var node_path = params.get("node_path", "")
 	var paused = params.get("paused", true)
+	var restore_speed = params.get("restore_speed", -1.0)  # -1 means use default (1.0)
 
 	if node_path.is_empty():
 		return {"error": "Node path is required"}
@@ -103,7 +104,11 @@ func handle_pause(params: Dictionary) -> Dictionary:
 			push_warning("[Godot MCP] Pausing animation resets speed_scale to 0 (was: %f)" % player.speed_scale)
 		player.speed_scale = 0.0
 	else:
-		player.speed_scale = 1.0
+		# Use restore_speed if provided, otherwise default to 1.0
+		if restore_speed > 0:
+			player.speed_scale = restore_speed
+		else:
+			player.speed_scale = 1.0
 
 	var result = {
 		"node_path": str(player.get_path()),
@@ -114,7 +119,7 @@ func handle_pause(params: Dictionary) -> Dictionary:
 	# Include original speed_scale when pausing so caller can restore it
 	if paused and original_speed_scale != 0.0 and original_speed_scale != 1.0:
 		result["original_speed_scale"] = original_speed_scale
-		result["note"] = "Original speed_scale was %f. Use animation.play with custom_speed to restore." % original_speed_scale
+		result["note"] = "Original speed_scale was %f. Pass restore_speed=%f when unpausing to restore." % [original_speed_scale, original_speed_scale]
 
 	return {"result": result}
 

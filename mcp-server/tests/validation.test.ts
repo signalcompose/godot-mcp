@@ -288,6 +288,11 @@ describe('validateFilterPattern', () => {
       expect(() => validateFilterPattern(longPattern)).toThrow('too long');
     });
 
+    it('should accept patterns at max length (256)', () => {
+      const maxPattern = 'a'.repeat(256);
+      expect(() => validateFilterPattern(maxPattern)).not.toThrow();
+    });
+
     it('should reject invalid characters', () => {
       expect(() => validateFilterPattern('pattern$')).toThrow('invalid characters');
       expect(() => validateFilterPattern('pattern@test')).toThrow('invalid characters');
@@ -351,6 +356,12 @@ describe('validateTypeHint', () => {
     it('should reject excessively long type hints', () => {
       const longHint = 'a'.repeat(257);
       expect(() => validateTypeHint(longHint)).toThrow('too long');
+    });
+
+    it('should accept type hints at max length (256)', () => {
+      // Must start with letter/underscore, so 'A' + 255 'a's
+      const maxHint = 'A' + 'a'.repeat(255);
+      expect(() => validateTypeHint(maxHint)).not.toThrow();
     });
 
     it('should reject trailing dots', () => {
@@ -424,6 +435,11 @@ describe('validateSettingsCategory', () => {
     it('should reject excessively long categories', () => {
       const longCategory = 'a'.repeat(257);
       expect(() => validateSettingsCategory(longCategory)).toThrow('too long');
+    });
+
+    it('should accept categories at max length (256)', () => {
+      const maxCategory = 'a'.repeat(256);
+      expect(() => validateSettingsCategory(maxCategory)).not.toThrow();
     });
 
     it('should reject trailing slashes', () => {
