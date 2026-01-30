@@ -98,6 +98,8 @@ func handle_pause(params: Dictionary) -> Dictionary:
 	# AnimationPlayer doesn't have a direct pause method
 	# We use the speed_scale or process mode
 	if paused:
+		if player.speed_scale != 0.0:
+			push_warning("[Godot MCP] Pausing animation resets speed_scale to 0 (was: %f)" % player.speed_scale)
 		player.speed_scale = 0.0
 	else:
 		player.speed_scale = 1.0

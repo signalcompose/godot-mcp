@@ -36,7 +36,7 @@ export const nodeTools = {
     }) => {
       validateNodePath(params.parent_path);
       validateIdentifier(params.node_type, 'node type');
-      validateNodePath(params.node_name);
+      validateIdentifier(params.node_name, 'node name');
       const client = getGodotClient();
       return await client.sendRequest('node.add', params);
     },
@@ -100,7 +100,7 @@ export const nodeTools = {
     }),
     execute: async (params: { node_path: string; new_name: string }) => {
       validateNodePath(params.node_path);
-      validateNodePath(params.new_name);
+      validateIdentifier(params.new_name, 'node name');
       const client = getGodotClient();
       return await client.sendRequest('node.rename', params);
     },
@@ -182,7 +182,7 @@ export const nodeTools = {
       validateScenePath(params.scene_path);
       validateNodePath(params.parent_path);
       if (params.name) {
-        validateNodePath(params.name);
+        validateIdentifier(params.name, 'node name');
       }
       const client = getGodotClient();
       return await client.sendRequest('node.instance', params);
@@ -201,7 +201,7 @@ export const nodeTools = {
     execute: async (params: { node_path: string; new_name?: string }) => {
       validateNodePath(params.node_path);
       if (params.new_name) {
-        validateNodePath(params.new_name);
+        validateIdentifier(params.new_name, 'node name');
       }
       const client = getGodotClient();
       return await client.sendRequest('node.duplicate', params);

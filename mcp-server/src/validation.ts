@@ -115,3 +115,72 @@ export function validateIdentifier(name: string, type: string = 'identifier'): v
     throw new Error(`Invalid ${type} format. Must be a valid GDScript identifier`);
   }
 }
+
+/**
+ * Validate a filter pattern (for searches)
+ * Allows alphanumeric, underscores, wildcards (*, ?), dots, hyphens, and spaces
+ */
+export function validateFilterPattern(pattern: string, type: string = 'filter'): void {
+  if (!pattern || pattern.length === 0) {
+    throw new Error(`Invalid ${type}: cannot be empty`);
+  }
+
+  if (pattern.length > 256) {
+    throw new Error(`Invalid ${type}: too long (max 256 characters)`);
+  }
+
+  if (pattern.includes('\0') || pattern.includes('\n') || pattern.includes('\r')) {
+    throw new Error(`Invalid ${type}: contains dangerous characters`);
+  }
+
+  // Allow: alphanumeric, underscore, wildcard chars, dots, hyphens, spaces
+  if (!/^[a-zA-Z0-9_*?.\s-]+$/.test(pattern)) {
+    throw new Error(`Invalid ${type}: contains invalid characters`);
+  }
+}
+
+/**
+ * Validate a Godot type hint (e.g., "Node2D", "Control.Theme")
+ * Allows alphanumeric, underscores, and dots for namespaces
+ */
+export function validateTypeHint(hint: string): void {
+  if (!hint || hint.length === 0) {
+    throw new Error('Invalid type hint: cannot be empty');
+  }
+
+  if (hint.length > 256) {
+    throw new Error('Invalid type hint: too long (max 256 characters)');
+  }
+
+  if (hint.includes('\0') || hint.includes('\n') || hint.includes('\r')) {
+    throw new Error('Invalid type hint: contains dangerous characters');
+  }
+
+  // Allow: alphanumeric, underscore, dots for namespaces. Must start with letter or underscore
+  if (!/^[a-zA-Z_][a-zA-Z0-9_.]*$/.test(hint)) {
+    throw new Error('Invalid type hint: must be a valid Godot type name');
+  }
+}
+
+/**
+ * Validate a settings category path (e.g., "application", "rendering/quality")
+ * Allows alphanumeric, underscores, and forward slashes for hierarchy
+ */
+export function validateSettingsCategory(category: string): void {
+  if (!category || category.length === 0) {
+    throw new Error('Invalid settings category: cannot be empty');
+  }
+
+  if (category.length > 256) {
+    throw new Error('Invalid settings category: too long (max 256 characters)');
+  }
+
+  if (category.includes('\0') || category.includes('\n') || category.includes('\r')) {
+    throw new Error('Invalid settings category: contains dangerous characters');
+  }
+
+  // Allow: alphanumeric, underscore, forward slash for hierarchy. Must start with letter or underscore
+  if (!/^[a-zA-Z_][a-zA-Z0-9_/]*$/.test(category)) {
+    throw new Error('Invalid settings category: must be a valid category path');
+  }
+}

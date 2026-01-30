@@ -9,6 +9,7 @@ import {
   validateScenePath,
   validateNodePath,
   validateIdentifier,
+  validateSettingsCategory,
 } from '../validation.js';
 
 export const projectTools = {
@@ -54,6 +55,9 @@ export const projectTools = {
         .describe('Settings category (e.g., "application", "rendering")'),
     }),
     execute: async (params: { category?: string }) => {
+      if (params.category) {
+        validateSettingsCategory(params.category);
+      }
       const client = getGodotClient();
       return await client.sendRequest('project.get_settings', params);
     },

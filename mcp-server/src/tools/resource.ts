@@ -5,7 +5,7 @@
 
 import { z } from 'zod';
 import { getGodotClient } from '../godot-client.js';
-import { validateResourcePath } from '../validation.js';
+import { validateResourcePath, validateTypeHint } from '../validation.js';
 
 export const resourceTools = {
   /**
@@ -19,6 +19,9 @@ export const resourceTools = {
     }),
     execute: async (params: { path: string; type_hint?: string }) => {
       validateResourcePath(params.path);
+      if (params.type_hint) {
+        validateTypeHint(params.type_hint);
+      }
       const client = getGodotClient();
       return await client.sendRequest('resource.exists', params);
     },
