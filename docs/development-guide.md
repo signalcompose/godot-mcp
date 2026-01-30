@@ -204,7 +204,7 @@ npm start
 
 ### Test Suite
 
-The project includes **232 unit tests** using Vitest:
+The project includes **234 unit tests** using Vitest:
 
 ```
 mcp-server/tests/
@@ -213,11 +213,11 @@ mcp-server/tests/
 ├── validation.test.ts      # Validation tests
 └── tools/
     ├── connection.test.ts  # Connection tool tests
-    ├── node.test.ts        # Node operation tests (39 tests)
+    ├── node.test.ts        # Node operation tests (41 tests)
     ├── project.test.ts     # Project operation tests
     ├── runtime.test.ts     # Runtime operation tests
     ├── scene.test.ts       # Scene operation tests
-    └── script.test.ts      # Script operation tests (38 tests)
+    └── script.test.ts      # Script operation tests (49 tests)
 ```
 
 **Test Commands**:

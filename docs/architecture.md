@@ -240,7 +240,7 @@ signalcompose/godot-mcp:
 │   │   ├── errors.ts      # Error handling
 │   │   ├── validation.ts  # Input validation
 │   │   └── tools/         # Tool implementations
-│   └── tests/             # Test suite (232 tests)
+│   └── tests/             # Test suite (234 tests)
 ├── godot-plugin/          # Godot Editor plugin
 │   └── addons/godot_mcp/
 │       ├── plugin.gd      # Main plugin, WebSocket server
@@ -258,7 +258,7 @@ This project is a **ground-up reimplementation** optimized for Claude Code, insp
 |--------|---------------|
 | **Target** | Claude Code (not Claude Desktop) |
 | **Installation** | Plugin / npm (`npx @signalcompose/godot-mcp`) |
-| **Testing** | 221 unit tests (Vitest) |
+| **Testing** | 234 unit tests (Vitest) |
 | **CI/CD** | GitHub Actions with branch protection |
 | **Security** | Input validation, error sanitization |
 | **Handler Pattern** | Category-based separation (`handlers/`) |

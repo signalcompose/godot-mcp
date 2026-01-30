@@ -331,6 +331,16 @@ describe('scriptTools', () => {
         })
       ).rejects.toThrow('Invalid variable name');
     });
+
+    it('should validate type', async () => {
+      await expect(
+        scriptTools.add_export.execute({
+          path: 'res://scripts/test.gd',
+          var_name: 'speed',
+          type: 'bad type name',
+        })
+      ).rejects.toThrow('Invalid type');
+    });
   });
 
   describe('add_property', () => {
@@ -383,6 +393,16 @@ describe('scriptTools', () => {
           var_name: '123invalid',
         })
       ).rejects.toThrow('Invalid variable name');
+    });
+
+    it('should validate type when provided', async () => {
+      await expect(
+        scriptTools.add_property.execute({
+          path: 'res://scripts/test.gd',
+          var_name: 'velocity',
+          type: 'bad-type',
+        })
+      ).rejects.toThrow('Invalid type');
     });
   });
 

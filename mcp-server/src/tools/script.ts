@@ -203,6 +203,7 @@ export const scriptTools = {
     }) => {
       validateScriptPath(params.path);
       validateIdentifier(params.var_name, 'variable name');
+      validateIdentifier(params.type, 'type');
       const client = getGodotClient();
       return await client.sendRequest('script.add_export', params);
     },
@@ -227,6 +228,9 @@ export const scriptTools = {
     }) => {
       validateScriptPath(params.path);
       validateIdentifier(params.var_name, 'variable name');
+      if (params.type) {
+        validateIdentifier(params.type, 'type');
+      }
       const client = getGodotClient();
       return await client.sendRequest('script.add_property', params);
     },
