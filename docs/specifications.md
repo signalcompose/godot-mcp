@@ -48,11 +48,19 @@ Methods follow the pattern: `{category}.{action}`
 | Category | Description |
 |----------|-------------|
 | `connection` | Connection management (ping, status) |
-| `project` | Project information and resources |
+| `project` | Project information, settings, and input actions |
 | `scene` | Scene file operations |
-| `script` | Script file operations |
-| `node` | Scene tree node operations |
-| `runtime` | Project execution control |
+| `script` | Script file operations and navigation |
+| `node` | Scene tree node operations including groups and signals |
+| `runtime` | Project execution control and debugging |
+| `selection` | Editor node selection management |
+| `classdb` | Class database queries |
+| `undoredo` | Undo/redo history management |
+| `filesystem` | File system operations and reimporting |
+| `resource` | Resource existence and preview checking |
+| `animation` | Animation playback control |
+| `audio` | Audio bus management |
+| `theme` | Editor theme information |
 
 ## MCP Tools Specification
 
@@ -460,3 +468,454 @@ Get debug output.
 Reload current scene.
 
 **Parameters**: None
+
+#### `set_breakpoint`
+Set or remove a breakpoint in a script.
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `path` | string | Yes | Path to the script file |
+| `line` | number | Yes | Line number for the breakpoint (1-based) |
+| `enabled` | boolean | No | Whether the breakpoint is enabled (default: true) |
+
+#### `is_debugger_active`
+Check if the debugger is currently active (connected to a running instance).
+
+**Parameters**: None
+
+#### `is_debugger_breaked`
+Check if the debugger is currently paused at a breakpoint.
+
+**Parameters**: None
+
+#### `toggle_profiler`
+Enable or disable the performance profiler.
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `enabled` | boolean | Yes | Whether to enable or disable the profiler |
+
+### Selection Tools
+
+#### `get_selected_nodes`
+Get the list of currently selected nodes in the Godot editor.
+
+**Parameters**: None
+
+**Returns**:
+```json
+{
+  "selected_nodes": [
+    {"name": "Player", "type": "CharacterBody2D", "path": "/root/Main/Player"}
+  ],
+  "count": 1
+}
+```
+
+#### `select_node`
+Add a node to the current selection in the Godot editor.
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `node_path` | string | Yes | Path to the node to select |
+
+#### `deselect_node`
+Remove a node from the current selection.
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `node_path` | string | Yes | Path to the node to deselect |
+
+#### `clear_selection`
+Clear all selected nodes in the Godot editor.
+
+**Parameters**: None
+
+### ClassDB Tools
+
+#### `get_class_list`
+Get the list of all registered classes in Godot.
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `filter` | string | No | Optional filter pattern to match class names |
+
+#### `get_class_hierarchy`
+Get the inheritance hierarchy of a class (all parent classes).
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `class_name` | string | Yes | Name of the class to get hierarchy for |
+
+#### `get_class_info`
+Get detailed information about a class including methods, properties, and signals.
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `class_name` | string | Yes | Name of the class |
+| `include_methods` | boolean | No | Include method list (default: false) |
+| `include_properties` | boolean | No | Include property list (default: true) |
+| `include_signals` | boolean | No | Include signal list (default: true) |
+
+#### `get_inherited_classes`
+Get all classes that inherit from a specific class.
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `class_name` | string | Yes | Name of the base class |
+| `direct_only` | boolean | No | Only return direct children (default: false) |
+
+### Undo/Redo Tools
+
+#### `undo_action`
+Undo the last action in the Godot editor.
+
+**Parameters**: None
+
+#### `redo_action`
+Redo the previously undone action.
+
+**Parameters**: None
+
+#### `get_undo_history`
+Get the undo/redo history information.
+
+**Parameters**: None
+
+#### `clear_undo_history`
+Clear the undo/redo history for the current scene.
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `confirm` | boolean | Yes | Must be true to confirm (this action cannot be undone) |
+
+### FileSystem Tools
+
+#### `scan_filesystem`
+Scan the filesystem for changes and update the file system dock.
+
+**Parameters**: None
+
+#### `reimport_files`
+Reimport specific files to update their cached versions.
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `paths` | string[] | Yes | Array of resource paths to reimport |
+
+#### `get_file_type`
+Get the type/class of a file based on its import configuration.
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `path` | string | Yes | Resource path to the file |
+
+#### `update_file`
+Notify the editor that a file has been modified externally.
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `path` | string | Yes | Resource path to the file |
+
+### Resource Tools
+
+#### `resource_exists`
+Check if a resource exists at the specified path.
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `path` | string | Yes | Resource path to check |
+| `type_hint` | string | No | Optional type hint for the resource |
+
+#### `get_resource_preview`
+Get a preview/thumbnail of a resource (returns base64 encoded image).
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `path` | string | Yes | Resource path to get preview for |
+
+#### `check_resource_invalidation`
+Check if a resource preview needs to be regenerated.
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `path` | string | Yes | Resource path to check |
+
+### Animation Tools
+
+#### `play_animation`
+Play an animation on an AnimationPlayer node.
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `node_path` | string | Yes | Path to the AnimationPlayer node |
+| `animation_name` | string | Yes | Name of the animation to play |
+| `backwards` | boolean | No | Play backwards (default: false) |
+| `custom_speed` | number | No | Custom playback speed (default: 1.0) |
+
+#### `stop_animation`
+Stop the currently playing animation.
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `node_path` | string | Yes | Path to the AnimationPlayer node |
+| `keep_state` | boolean | No | Keep current animation state (default: false) |
+
+#### `pause_animation`
+Pause or unpause the currently playing animation.
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `node_path` | string | Yes | Path to the AnimationPlayer node |
+| `paused` | boolean | No | Whether to pause (true) or unpause (false) |
+
+#### `get_animations`
+Get the list of animations available on an AnimationPlayer node.
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `node_path` | string | Yes | Path to the AnimationPlayer node |
+
+#### `seek_animation`
+Seek to a specific position in the current animation.
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `node_path` | string | Yes | Path to the AnimationPlayer node |
+| `position` | number | Yes | Position in seconds to seek to |
+| `update` | boolean | No | Update state immediately (default: true) |
+
+### Audio Tools
+
+#### `get_audio_buses`
+Get the list of all audio buses in the project.
+
+**Parameters**: None
+
+#### `set_bus_volume`
+Set the volume of an audio bus in decibels.
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `bus_name` | string | Yes | Name of the audio bus |
+| `volume_db` | number | Yes | Volume in decibels (-80 to 24) |
+
+#### `set_bus_mute`
+Mute or unmute an audio bus.
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `bus_name` | string | Yes | Name of the audio bus |
+| `muted` | boolean | Yes | Whether the bus should be muted |
+
+#### `add_bus_effect`
+Add an audio effect to a bus.
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `bus_name` | string | Yes | Name of the audio bus |
+| `effect_type` | string | Yes | Type of effect (e.g., "AudioEffectReverb") |
+| `at_position` | number | No | Position to insert the effect |
+
+### Theme Tools
+
+#### `get_editor_theme`
+Get information about the current Godot editor theme.
+
+**Parameters**: None
+
+#### `get_theme_color`
+Get a specific color from the editor theme.
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `color_name` | string | Yes | Name of the color (e.g., "accent_color") |
+| `node_type` | string | No | Node type context (default: "Editor") |
+
+#### `get_theme_icon`
+Get information about a theme icon.
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `icon_name` | string | Yes | Name of the icon (e.g., "Node", "Script") |
+| `node_type` | string | No | Node type context (default: "EditorIcons") |
+
+### Extended Node Tools
+
+#### `get_node_groups`
+Get the list of groups a node belongs to.
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `node_path` | string | Yes | Path to the node |
+
+#### `add_node_to_group`
+Add a node to a group.
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `node_path` | string | Yes | Path to the node |
+| `group_name` | string | Yes | Name of the group |
+| `persistent` | boolean | No | Save group to scene file |
+
+#### `remove_node_from_group`
+Remove a node from a group.
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `node_path` | string | Yes | Path to the node |
+| `group_name` | string | Yes | Name of the group |
+
+#### `find_nodes`
+Find child nodes matching a pattern or type.
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `node_path` | string | Yes | Path to the starting node |
+| `pattern` | string | Yes | Pattern to match (supports * wildcard) |
+| `type` | string | No | Optional type filter |
+| `recursive` | boolean | No | Search recursively (default: true) |
+| `owned` | boolean | No | Only match owned nodes (default: true) |
+
+#### `reorder_node`
+Change the position of a node among its siblings.
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `node_path` | string | Yes | Path to the node |
+| `new_index` | number | Yes | New index position |
+
+#### `get_signal_connections`
+Get all signal connections from a node.
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `node_path` | string | Yes | Path to the node |
+| `signal_name` | string | No | Filter by specific signal |
+
+### Extended Script Tools
+
+#### `get_open_scripts`
+Get the list of all scripts currently open in the script editor.
+
+**Parameters**: None
+
+#### `goto_script_line`
+Navigate to a specific line in a script.
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `path` | string | Yes | Path to the script file |
+| `line` | number | Yes | Line number (1-based) |
+| `column` | number | No | Column number (1-based, default: 1) |
+
+#### `get_breakpoints`
+Get all breakpoints set in scripts.
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `path` | string | No | Path to a specific script (optional) |
+
+#### `get_script_methods`
+Get all methods defined in a script.
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `path` | string | Yes | Path to the script file |
+| `include_inherited` | boolean | No | Include inherited methods (default: false) |
+
+#### `get_script_signals`
+Get all signals defined in a script.
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `path` | string | Yes | Path to the script file |
+
+### Extended Project Tools
+
+#### `save_all_scenes`
+Save all currently open and modified scenes.
+
+**Parameters**: None
+
+#### `select_node_in_editor`
+Select and focus on a node (opens in inspector).
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `node_path` | string | Yes | Path to the node |
+
+#### `reload_scene_from_disk`
+Reload a scene from disk, discarding unsaved changes.
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `path` | string | Yes | Path to the scene file |
+
+#### `get_editor_setting`
+Get a Godot editor setting value.
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `setting` | string | Yes | Setting path (e.g., "interface/editor/editor_language") |
+
+#### `set_editor_setting`
+Set a Godot editor setting value.
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `setting` | string | Yes | Setting path |
+| `value` | any | Yes | Value to set |
+
+#### `get_input_actions`
+Get all input actions defined in the project.
+
+**Parameters**: None
+
+#### `add_input_action`
+Add a new input action to the project.
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `action_name` | string | Yes | Name of the action |
+| `deadzone` | number | No | Deadzone (0-1, default: 0.5) |
