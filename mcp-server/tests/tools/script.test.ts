@@ -86,6 +86,24 @@ describe('scriptTools', () => {
         })
       ).rejects.toThrow('too large');
     });
+
+    it('should validate extends_class', async () => {
+      await expect(
+        scriptTools.create_script.execute({
+          path: 'res://scripts/test.gd',
+          extends_class: 'bad class name',
+        })
+      ).rejects.toThrow('Invalid extends class');
+    });
+
+    it('should validate class_name', async () => {
+      await expect(
+        scriptTools.create_script.execute({
+          path: 'res://scripts/test.gd',
+          class_name: 'bad-class-name',
+        })
+      ).rejects.toThrow('Invalid class name');
+    });
   });
 
   describe('modify_script', () => {
@@ -162,6 +180,16 @@ describe('scriptTools', () => {
           function_name: 'bad-function-name',
         })
       ).rejects.toThrow('Invalid function name');
+    });
+
+    it('should validate return type', async () => {
+      await expect(
+        scriptTools.add_function.execute({
+          path: 'res://scripts/test.gd',
+          function_name: 'valid_func',
+          return_type: 'bad return type',
+        })
+      ).rejects.toThrow('Invalid return type');
     });
   });
 

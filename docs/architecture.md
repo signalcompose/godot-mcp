@@ -240,7 +240,7 @@ signalcompose/godot-mcp:
 │   │   ├── errors.ts      # Error handling
 │   │   ├── validation.ts  # Input validation
 │   │   └── tools/         # Tool implementations
-│   └── tests/             # Test suite (221 tests)
+│   └── tests/             # Test suite (232 tests)
 ├── godot-plugin/          # Godot Editor plugin
 │   └── addons/godot_mcp/
 │       ├── plugin.gd      # Main plugin, WebSocket server

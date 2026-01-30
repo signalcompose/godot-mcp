@@ -63,6 +63,12 @@ export const scriptTools = {
       content?: string;
     }) => {
       validateScriptPath(params.path);
+      if (params.extends_class) {
+        validateIdentifier(params.extends_class, 'extends class');
+      }
+      if (params.class_name) {
+        validateIdentifier(params.class_name, 'class name');
+      }
       if (params.content) {
         validateContentSize(params.content);
       }
@@ -127,6 +133,9 @@ export const scriptTools = {
     }) => {
       validateScriptPath(params.path);
       validateIdentifier(params.function_name, 'function name');
+      if (params.return_type) {
+        validateIdentifier(params.return_type, 'return type');
+      }
       if (params.body) {
         validateContentSize(params.body, 100_000); // Smaller limit for function body
       }

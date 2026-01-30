@@ -141,8 +141,11 @@ func handle_create(params: Dictionary) -> Dictionary:
 	var dir_path = path.get_base_dir()
 	if not DirAccess.dir_exists_absolute(dir_path):
 		var dir = DirAccess.open("res://")
-		if dir:
-			dir.make_dir_recursive(dir_path.trim_prefix("res://"))
+		if not dir:
+			return {"error": "Failed to access project directory"}
+		var err = dir.make_dir_recursive(dir_path.trim_prefix("res://"))
+		if err != OK:
+			return {"error": "Failed to create directory '%s': error code %d" % [dir_path, err]}
 
 	# Generate content if not provided
 	if content.is_empty():

@@ -38,8 +38,12 @@ func handle_add(params: Dictionary) -> Dictionary:
 
 	new_node.name = node_name
 
-	# Set properties
+	# Set properties with validation
+	var valid_props = _get_property_names(new_node)
 	for prop_name in properties.keys():
+		if not prop_name in valid_props:
+			new_node.queue_free()
+			return {"error": "Property '%s' does not exist on node type %s" % [prop_name, node_type]}
 		var value = properties[prop_name]
 		value = _deserialize_value(value)
 		new_node.set(prop_name, value)
@@ -69,8 +73,12 @@ func handle_modify(params: Dictionary) -> Dictionary:
 	if not node:
 		return {"error": "Node not found: %s" % node_path}
 
+	# Validate and set properties
+	var valid_props = _get_property_names(node)
 	var modified_props = []
 	for prop_name in properties.keys():
+		if not prop_name in valid_props:
+			return {"error": "Property '%s' does not exist on node type %s" % [prop_name, node.get_class()]}
 		var value = properties[prop_name]
 		value = _deserialize_value(value)
 		node.set(prop_name, value)
@@ -316,6 +324,12 @@ func _deserialize_value(value: Variant) -> Variant:
 			var a = value.get("a", 1.0)
 			return Color(value.r, value.g, value.b, a)
 	return value
+
+func _get_property_names(node: Node) -> Array:
+	var names = []
+	for prop in node.get_property_list():
+		names.append(prop["name"])
+	return names
 
 func handle_instance(params: Dictionary) -> Dictionary:
 	var scene_path = params.get("scene_path", "")

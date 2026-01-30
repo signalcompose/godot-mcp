@@ -204,7 +204,7 @@ npm start
 
 ### Test Suite
 
-The project includes **221 unit tests** using Vitest:
+The project includes **232 unit tests** using Vitest:
 
 ```
 mcp-server/tests/
