@@ -18,6 +18,7 @@ This is the central index for all project documentation.
 | Document | Description |
 |----------|-------------|
 | [Onboarding](onboarding.md) | New contributor guide |
+| [Feature Comparison](feature-comparison.md) | Comparison with ee0pdt/Godot-MCP |
 | [research/](research/) | Technical research and investigations |
 
 ## Quick Links

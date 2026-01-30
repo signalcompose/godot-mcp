@@ -138,3 +138,94 @@ func _add_debug_output(message: String) -> void:
 	# Keep only last 1000 lines
 	if _debug_output.size() > 1000:
 		_debug_output = _debug_output.slice(-1000)
+
+func _get_script_editor() -> ScriptEditor:
+	var editor_interface = _get_editor_interface()
+	if not editor_interface:
+		return null
+	return editor_interface.get_script_editor()
+
+func handle_set_breakpoint(params: Dictionary) -> Dictionary:
+	var path = params.get("path", "")
+	var line = params.get("line", 1)
+	var enabled = params.get("enabled", true)
+
+	if path.is_empty():
+		return {"error": "Script path is required"}
+
+	if not path.begins_with("res://"):
+		path = "res://" + path
+
+	if not FileAccess.file_exists(path):
+		return {"error": "Script file not found: %s" % path}
+
+	# Note: In Godot 4.x, breakpoint management is done through EditorDebuggerPlugin
+	# which is not directly accessible. The ScriptEditor breakpoints are for display only.
+	# This provides a best-effort implementation.
+
+	var editor_interface = _get_editor_interface()
+	if not editor_interface:
+		return {"error": "EditorInterface not available"}
+
+	var script_editor = _get_script_editor()
+	if not script_editor:
+		return {"error": "Script editor not available"}
+
+	# Load and open the script
+	var script = load(path)
+	if not script:
+		return {"error": "Failed to load script: %s" % path}
+
+	# Open the script in the editor (this ensures breakpoints can be set)
+	editor_interface.edit_script(script, line - 1, 0)
+
+	return {"result": {
+		"path": path,
+		"line": line,
+		"enabled": enabled,
+		"message": "Breakpoint request processed. Note: Actual breakpoint toggling may require manual confirmation in the editor."
+	}}
+
+func handle_is_debugger_active(_params: Dictionary) -> Dictionary:
+	var editor_interface = _get_editor_interface()
+	if not editor_interface:
+		return {"error": "EditorInterface not available"}
+
+	# Check if a scene is running (which means debugger can be active)
+	var is_playing = editor_interface.is_playing_scene()
+
+	return {"result": {
+		"active": is_playing,
+		"message": "Debugger is active when a scene is running in debug mode"
+	}}
+
+func handle_is_debugger_breaked(_params: Dictionary) -> Dictionary:
+	var editor_interface = _get_editor_interface()
+	if not editor_interface:
+		return {"error": "EditorInterface not available"}
+
+	# Note: Direct access to debugger break state requires EditorDebuggerPlugin
+	# This is a best-effort implementation
+	var is_playing = editor_interface.is_playing_scene()
+
+	return {"result": {
+		"playing": is_playing,
+		"message": "Break state detection requires EditorDebuggerPlugin access",
+		"note": "Check the Debugger panel in the editor for actual break state"
+	}}
+
+func handle_toggle_profiler(params: Dictionary) -> Dictionary:
+	var enabled = params.get("enabled", true)
+
+	var editor_interface = _get_editor_interface()
+	if not editor_interface:
+		return {"error": "EditorInterface not available"}
+
+	# Note: Profiler control is typically done through the editor UI
+	# or via EditorDebuggerPlugin in custom implementations
+
+	return {"result": {
+		"enabled": enabled,
+		"message": "Profiler toggle requested. Note: Full profiler control requires editor UI interaction.",
+		"note": "Use the Debugger > Profiler tab in the editor for detailed profiling"
+	}}

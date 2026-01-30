@@ -4,7 +4,7 @@
 
 import { z } from 'zod';
 import { getGodotClient } from '../godot-client.js';
-import { validateScenePath } from '../validation.js';
+import { validateScenePath, validateScriptPath } from '../validation.js';
 
 export const runtimeTools = {
   /**
@@ -84,6 +84,61 @@ export const runtimeTools = {
     execute: async () => {
       const client = getGodotClient();
       return await client.sendRequest('runtime.reload_scene');
+    },
+  },
+
+  /**
+   * Set a breakpoint in a script
+   */
+  set_breakpoint: {
+    description: 'Set or remove a breakpoint in a script',
+    parameters: z.object({
+      path: z.string().describe('Path to the script file'),
+      line: z.number().int().min(1).describe('Line number for the breakpoint (1-based)'),
+      enabled: z.boolean().optional().describe('Whether the breakpoint is enabled (default: true)'),
+    }),
+    execute: async (params: { path: string; line: number; enabled?: boolean }) => {
+      validateScriptPath(params.path);
+      const client = getGodotClient();
+      return await client.sendRequest('runtime.set_breakpoint', params);
+    },
+  },
+
+  /**
+   * Check if the debugger is active
+   */
+  is_debugger_active: {
+    description: 'Check if the debugger is currently active (connected to a running instance)',
+    parameters: z.object({}),
+    execute: async () => {
+      const client = getGodotClient();
+      return await client.sendRequest('runtime.is_debugger_active', {});
+    },
+  },
+
+  /**
+   * Check if the debugger is paused at a breakpoint
+   */
+  is_debugger_breaked: {
+    description: 'Check if the debugger is currently paused at a breakpoint',
+    parameters: z.object({}),
+    execute: async () => {
+      const client = getGodotClient();
+      return await client.sendRequest('runtime.is_debugger_breaked', {});
+    },
+  },
+
+  /**
+   * Toggle the profiler
+   */
+  toggle_profiler: {
+    description: 'Enable or disable the performance profiler',
+    parameters: z.object({
+      enabled: z.boolean().describe('Whether to enable or disable the profiler'),
+    }),
+    execute: async (params: { enabled: boolean }) => {
+      const client = getGodotClient();
+      return await client.sendRequest('runtime.toggle_profiler', params);
     },
   },
 };

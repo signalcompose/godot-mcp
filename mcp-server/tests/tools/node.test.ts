@@ -382,4 +382,213 @@ describe('nodeTools', () => {
       });
     });
   });
+
+  describe('get_node_groups', () => {
+    it('should require node_path', () => {
+      expect(() => nodeTools.get_node_groups.parameters.parse({})).toThrow();
+    });
+
+    it('should accept valid parameters', () => {
+      const params = nodeTools.get_node_groups.parameters.parse({
+        node_path: 'Player',
+      });
+      expect(params.node_path).toBe('Player');
+    });
+
+    it('should validate node path', async () => {
+      await expect(
+        nodeTools.get_node_groups.execute({
+          node_path: 'Node\0Path',
+        })
+      ).rejects.toThrow('Invalid characters');
+    });
+
+    it('should call sendRequest with correct method and params', async () => {
+      await nodeTools.get_node_groups.execute({
+        node_path: 'Player',
+      });
+
+      expect(mockSendRequest).toHaveBeenCalledWith('node.get_groups', {
+        node_path: 'Player',
+      });
+    });
+  });
+
+  describe('add_node_to_group', () => {
+    it('should require node_path and group_name', () => {
+      expect(() => nodeTools.add_node_to_group.parameters.parse({})).toThrow();
+      expect(() => nodeTools.add_node_to_group.parameters.parse({ node_path: 'Player' })).toThrow();
+    });
+
+    it('should accept valid parameters', () => {
+      const params = nodeTools.add_node_to_group.parameters.parse({
+        node_path: 'Player',
+        group_name: 'enemies',
+        persistent: true,
+      });
+      expect(params.node_path).toBe('Player');
+      expect(params.group_name).toBe('enemies');
+      expect(params.persistent).toBe(true);
+    });
+
+    it('should validate group name', async () => {
+      await expect(
+        nodeTools.add_node_to_group.execute({
+          node_path: 'Player',
+          group_name: 'bad-group-name',
+        })
+      ).rejects.toThrow('Invalid group name');
+    });
+
+    it('should call sendRequest with correct method and params', async () => {
+      await nodeTools.add_node_to_group.execute({
+        node_path: 'Player',
+        group_name: 'players',
+      });
+
+      expect(mockSendRequest).toHaveBeenCalledWith('node.add_to_group', {
+        node_path: 'Player',
+        group_name: 'players',
+      });
+    });
+  });
+
+  describe('remove_node_from_group', () => {
+    it('should require node_path and group_name', () => {
+      expect(() => nodeTools.remove_node_from_group.parameters.parse({})).toThrow();
+    });
+
+    it('should accept valid parameters', () => {
+      const params = nodeTools.remove_node_from_group.parameters.parse({
+        node_path: 'Enemy',
+        group_name: 'enemies',
+      });
+      expect(params.node_path).toBe('Enemy');
+      expect(params.group_name).toBe('enemies');
+    });
+
+    it('should call sendRequest with correct method and params', async () => {
+      await nodeTools.remove_node_from_group.execute({
+        node_path: 'Enemy',
+        group_name: 'enemies',
+      });
+
+      expect(mockSendRequest).toHaveBeenCalledWith('node.remove_from_group', {
+        node_path: 'Enemy',
+        group_name: 'enemies',
+      });
+    });
+  });
+
+  describe('find_nodes', () => {
+    it('should require node_path and pattern', () => {
+      expect(() => nodeTools.find_nodes.parameters.parse({})).toThrow();
+      expect(() => nodeTools.find_nodes.parameters.parse({ node_path: '.' })).toThrow();
+    });
+
+    it('should accept valid parameters', () => {
+      const params = nodeTools.find_nodes.parameters.parse({
+        node_path: '.',
+        pattern: '*Sprite*',
+        type: 'Sprite2D',
+        recursive: true,
+        owned: false,
+      });
+      expect(params.pattern).toBe('*Sprite*');
+      expect(params.type).toBe('Sprite2D');
+    });
+
+    it('should validate type filter', async () => {
+      await expect(
+        nodeTools.find_nodes.execute({
+          node_path: '.',
+          pattern: '*',
+          type: 'Bad Type Name',
+        })
+      ).rejects.toThrow('Invalid type filter');
+    });
+
+    it('should call sendRequest with correct method and params', async () => {
+      await nodeTools.find_nodes.execute({
+        node_path: 'World',
+        pattern: 'Enemy*',
+      });
+
+      expect(mockSendRequest).toHaveBeenCalledWith('node.find', {
+        node_path: 'World',
+        pattern: 'Enemy*',
+      });
+    });
+  });
+
+  describe('reorder_node', () => {
+    it('should require node_path and new_index', () => {
+      expect(() => nodeTools.reorder_node.parameters.parse({})).toThrow();
+      expect(() => nodeTools.reorder_node.parameters.parse({ node_path: 'Node' })).toThrow();
+    });
+
+    it('should accept valid parameters', () => {
+      const params = nodeTools.reorder_node.parameters.parse({
+        node_path: 'Player/Sprite',
+        new_index: 2,
+      });
+      expect(params.node_path).toBe('Player/Sprite');
+      expect(params.new_index).toBe(2);
+    });
+
+    it('should reject negative index', () => {
+      expect(() =>
+        nodeTools.reorder_node.parameters.parse({
+          node_path: 'Node',
+          new_index: -1,
+        })
+      ).toThrow();
+    });
+
+    it('should call sendRequest with correct method and params', async () => {
+      await nodeTools.reorder_node.execute({
+        node_path: 'Player/Sprite',
+        new_index: 0,
+      });
+
+      expect(mockSendRequest).toHaveBeenCalledWith('node.reorder', {
+        node_path: 'Player/Sprite',
+        new_index: 0,
+      });
+    });
+  });
+
+  describe('get_signal_connections', () => {
+    it('should require node_path', () => {
+      expect(() => nodeTools.get_signal_connections.parameters.parse({})).toThrow();
+    });
+
+    it('should accept valid parameters', () => {
+      const params = nodeTools.get_signal_connections.parameters.parse({
+        node_path: 'Button',
+        signal_name: 'pressed',
+      });
+      expect(params.node_path).toBe('Button');
+      expect(params.signal_name).toBe('pressed');
+    });
+
+    it('should validate signal name', async () => {
+      await expect(
+        nodeTools.get_signal_connections.execute({
+          node_path: 'Button',
+          signal_name: 'bad-signal',
+        })
+      ).rejects.toThrow('Invalid signal name');
+    });
+
+    it('should call sendRequest with correct method and params', async () => {
+      await nodeTools.get_signal_connections.execute({
+        node_path: 'Button',
+      });
+
+      expect(mockSendRequest).toHaveBeenCalledWith('node.get_signal_connections', {
+        node_path: 'Button',
+      });
+    });
+  });
 });

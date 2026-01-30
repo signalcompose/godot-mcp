@@ -167,6 +167,32 @@ Get currently open scene info.
 
 ### Script Tools
 
+#### `get_current_script`
+Get the currently edited script in the script editor.
+
+**Parameters**: None
+
+**Returns**:
+```json
+{
+  "script_found": true,
+  "path": "res://scripts/player.gd",
+  "content": "extends CharacterBody2D\n...",
+  "class_name": "Player",
+  "extends_class": "CharacterBody2D",
+  "functions": ["_ready", "_process", "move"],
+  "signals": ["health_changed"],
+  "properties": ["speed", "health"]
+}
+```
+
+If no script is open:
+```json
+{
+  "script_found": false
+}
+```
+
 #### `list_scripts`
 List all script files.
 

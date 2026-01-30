@@ -207,4 +207,120 @@ export const nodeTools = {
       return await client.sendRequest('node.duplicate', params);
     },
   },
+
+  /**
+   * Get groups a node belongs to
+   */
+  get_node_groups: {
+    description: 'Get the list of groups a node belongs to',
+    parameters: z.object({
+      node_path: z.string().describe('Path to the node'),
+    }),
+    execute: async (params: { node_path: string }) => {
+      validateNodePath(params.node_path);
+      const client = getGodotClient();
+      return await client.sendRequest('node.get_groups', params);
+    },
+  },
+
+  /**
+   * Add a node to a group
+   */
+  add_node_to_group: {
+    description: 'Add a node to a group',
+    parameters: z.object({
+      node_path: z.string().describe('Path to the node'),
+      group_name: z.string().describe('Name of the group to add the node to'),
+      persistent: z
+        .boolean()
+        .optional()
+        .describe('If true, the group will be saved to the scene file'),
+    }),
+    execute: async (params: { node_path: string; group_name: string; persistent?: boolean }) => {
+      validateNodePath(params.node_path);
+      validateIdentifier(params.group_name, 'group name');
+      const client = getGodotClient();
+      return await client.sendRequest('node.add_to_group', params);
+    },
+  },
+
+  /**
+   * Remove a node from a group
+   */
+  remove_node_from_group: {
+    description: 'Remove a node from a group',
+    parameters: z.object({
+      node_path: z.string().describe('Path to the node'),
+      group_name: z.string().describe('Name of the group to remove the node from'),
+    }),
+    execute: async (params: { node_path: string; group_name: string }) => {
+      validateNodePath(params.node_path);
+      validateIdentifier(params.group_name, 'group name');
+      const client = getGodotClient();
+      return await client.sendRequest('node.remove_from_group', params);
+    },
+  },
+
+  /**
+   * Find nodes matching a pattern
+   */
+  find_nodes: {
+    description: 'Find child nodes matching a pattern or type',
+    parameters: z.object({
+      node_path: z.string().describe('Path to the starting node'),
+      pattern: z.string().describe('Pattern to match node names (supports * wildcard)'),
+      type: z.string().optional().describe('Optional type filter (e.g., "Sprite2D")'),
+      recursive: z.boolean().optional().describe('Search recursively in children (default: true)'),
+      owned: z.boolean().optional().describe('Only match nodes with an owner (default: true)'),
+    }),
+    execute: async (params: {
+      node_path: string;
+      pattern: string;
+      type?: string;
+      recursive?: boolean;
+      owned?: boolean;
+    }) => {
+      validateNodePath(params.node_path);
+      if (params.type) {
+        validateIdentifier(params.type, 'type filter');
+      }
+      const client = getGodotClient();
+      return await client.sendRequest('node.find', params);
+    },
+  },
+
+  /**
+   * Reorder a node among its siblings
+   */
+  reorder_node: {
+    description: 'Change the position of a node among its siblings',
+    parameters: z.object({
+      node_path: z.string().describe('Path to the node to reorder'),
+      new_index: z.number().int().min(0).describe('New index position among siblings'),
+    }),
+    execute: async (params: { node_path: string; new_index: number }) => {
+      validateNodePath(params.node_path);
+      const client = getGodotClient();
+      return await client.sendRequest('node.reorder', params);
+    },
+  },
+
+  /**
+   * Get signal connections of a node
+   */
+  get_signal_connections: {
+    description: 'Get all signal connections from a node',
+    parameters: z.object({
+      node_path: z.string().describe('Path to the node'),
+      signal_name: z.string().optional().describe('Filter by specific signal name'),
+    }),
+    execute: async (params: { node_path: string; signal_name?: string }) => {
+      validateNodePath(params.node_path);
+      if (params.signal_name) {
+        validateIdentifier(params.signal_name, 'signal name');
+      }
+      const client = getGodotClient();
+      return await client.sendRequest('node.get_signal_connections', params);
+    },
+  },
 };

@@ -13,6 +13,18 @@ import {
 
 export const scriptTools = {
   /**
+   * Get the currently edited script in the script editor
+   */
+  get_current_script: {
+    description: 'Get the currently edited script in the script editor',
+    parameters: z.object({}),
+    execute: async () => {
+      const client = getGodotClient();
+      return await client.sendRequest('script.get_current_script', {});
+    },
+  },
+
+  /**
    * List all scripts in the project
    */
   list_scripts: {
@@ -233,6 +245,89 @@ export const scriptTools = {
       }
       const client = getGodotClient();
       return await client.sendRequest('script.add_property', params);
+    },
+  },
+
+  /**
+   * Get all open scripts in the script editor
+   */
+  get_open_scripts: {
+    description: 'Get the list of all scripts currently open in the script editor',
+    parameters: z.object({}),
+    execute: async () => {
+      const client = getGodotClient();
+      return await client.sendRequest('script.get_open_scripts', {});
+    },
+  },
+
+  /**
+   * Go to a specific line in the script editor
+   */
+  goto_script_line: {
+    description: 'Navigate to a specific line in a script in the script editor',
+    parameters: z.object({
+      path: z.string().describe('Path to the script file'),
+      line: z.number().int().min(1).describe('Line number to go to (1-based)'),
+      column: z.number().int().min(1).optional().describe('Column number (1-based, default: 1)'),
+    }),
+    execute: async (params: { path: string; line: number; column?: number }) => {
+      validateScriptPath(params.path);
+      const client = getGodotClient();
+      return await client.sendRequest('script.goto_line', params);
+    },
+  },
+
+  /**
+   * Get breakpoints in a script or all scripts
+   */
+  get_breakpoints: {
+    description: 'Get all breakpoints set in scripts',
+    parameters: z.object({
+      path: z
+        .string()
+        .optional()
+        .describe('Path to a specific script (if empty, returns all breakpoints)'),
+    }),
+    execute: async (params: { path?: string }) => {
+      if (params.path) {
+        validateScriptPath(params.path);
+      }
+      const client = getGodotClient();
+      return await client.sendRequest('script.get_breakpoints', params);
+    },
+  },
+
+  /**
+   * Get methods defined in a script
+   */
+  get_script_methods: {
+    description: 'Get all methods defined in a script',
+    parameters: z.object({
+      path: z.string().describe('Path to the script file'),
+      include_inherited: z
+        .boolean()
+        .optional()
+        .describe('Include inherited methods (default: false)'),
+    }),
+    execute: async (params: { path: string; include_inherited?: boolean }) => {
+      validateScriptPath(params.path);
+      const client = getGodotClient();
+      return await client.sendRequest('script.get_methods', params);
+    },
+  },
+
+  /**
+   * Get signals defined in a script
+   */
+  get_script_signals: {
+    description: 'Get all signals defined in a script',
+    parameters: z.object({
+      path: z.string().describe('Path to the script file'),
+    }),
+    execute: async (params: { path: string }) => {
+      validateScriptPath(params.path);
+      const client = getGodotClient();
+      return await client.sendRequest('script.get_signals', params);
     },
   },
 };

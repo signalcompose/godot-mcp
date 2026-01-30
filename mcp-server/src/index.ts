@@ -23,6 +23,14 @@ import { sceneTools } from './tools/scene.js';
 import { scriptTools } from './tools/script.js';
 import { nodeTools } from './tools/node.js';
 import { runtimeTools } from './tools/runtime.js';
+import { selectionTools } from './tools/selection.js';
+import { classdbTools } from './tools/classdb.js';
+import { undoredoTools } from './tools/undoredo.js';
+import { filesystemTools } from './tools/filesystem.js';
+import { resourceTools } from './tools/resource.js';
+import { animationTools } from './tools/animation.js';
+import { audioTools } from './tools/audio.js';
+import { themeTools } from './tools/theme.js';
 
 // All tools combined
 const allTools = {
@@ -32,6 +40,14 @@ const allTools = {
   ...scriptTools,
   ...nodeTools,
   ...runtimeTools,
+  ...selectionTools,
+  ...classdbTools,
+  ...undoredoTools,
+  ...filesystemTools,
+  ...resourceTools,
+  ...animationTools,
+  ...audioTools,
+  ...themeTools,
 };
 
 type ToolName = keyof typeof allTools;

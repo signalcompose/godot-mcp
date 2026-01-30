@@ -424,3 +424,205 @@ func handle_duplicate(params: Dictionary) -> Dictionary:
 		"duplicate_path": str(duplicate.get_path()),
 		"duplicate_name": duplicate.name
 	}}
+
+func handle_get_groups(params: Dictionary) -> Dictionary:
+	var node_path = params.get("node_path", "")
+
+	if node_path.is_empty():
+		return {"error": "Node path is required"}
+
+	var root = _get_edited_scene_root()
+	if not root:
+		return {"error": "No scene is currently being edited"}
+
+	var node = _find_node_by_path(root, node_path)
+	if not node:
+		return {"error": "Node not found: %s" % node_path}
+
+	var groups = node.get_groups()
+	var group_list = []
+	for group in groups:
+		group_list.append(str(group))
+
+	return {"result": {
+		"node_path": str(node.get_path()),
+		"groups": group_list,
+		"count": group_list.size()
+	}}
+
+func handle_add_to_group(params: Dictionary) -> Dictionary:
+	var node_path = params.get("node_path", "")
+	var group_name = params.get("group_name", "")
+	var persistent = params.get("persistent", false)
+
+	if node_path.is_empty():
+		return {"error": "Node path is required"}
+
+	if group_name.is_empty():
+		return {"error": "Group name is required"}
+
+	var root = _get_edited_scene_root()
+	if not root:
+		return {"error": "No scene is currently being edited"}
+
+	var node = _find_node_by_path(root, node_path)
+	if not node:
+		return {"error": "Node not found: %s" % node_path}
+
+	if node.is_in_group(group_name):
+		return {"result": {
+			"node_path": str(node.get_path()),
+			"group": group_name,
+			"already_member": true
+		}}
+
+	node.add_to_group(group_name, persistent)
+
+	return {"result": {
+		"node_path": str(node.get_path()),
+		"group": group_name,
+		"persistent": persistent,
+		"added": true
+	}}
+
+func handle_remove_from_group(params: Dictionary) -> Dictionary:
+	var node_path = params.get("node_path", "")
+	var group_name = params.get("group_name", "")
+
+	if node_path.is_empty():
+		return {"error": "Node path is required"}
+
+	if group_name.is_empty():
+		return {"error": "Group name is required"}
+
+	var root = _get_edited_scene_root()
+	if not root:
+		return {"error": "No scene is currently being edited"}
+
+	var node = _find_node_by_path(root, node_path)
+	if not node:
+		return {"error": "Node not found: %s" % node_path}
+
+	if not node.is_in_group(group_name):
+		return {"result": {
+			"node_path": str(node.get_path()),
+			"group": group_name,
+			"not_member": true
+		}}
+
+	node.remove_from_group(group_name)
+
+	return {"result": {
+		"node_path": str(node.get_path()),
+		"group": group_name,
+		"removed": true
+	}}
+
+func handle_find(params: Dictionary) -> Dictionary:
+	var node_path = params.get("node_path", ".")
+	var pattern = params.get("pattern", "*")
+	var type_filter = params.get("type", "")
+	var recursive = params.get("recursive", true)
+	var owned = params.get("owned", true)
+
+	var root = _get_edited_scene_root()
+	if not root:
+		return {"error": "No scene is currently being edited"}
+
+	var node = _find_node_by_path(root, node_path)
+	if not node:
+		return {"error": "Node not found: %s" % node_path}
+
+	var found_nodes = node.find_children(pattern, type_filter, recursive, owned)
+	var results = []
+
+	for found in found_nodes:
+		results.append({
+			"name": found.name,
+			"type": found.get_class(),
+			"path": str(found.get_path())
+		})
+
+	return {"result": {
+		"search_root": str(node.get_path()),
+		"pattern": pattern,
+		"type_filter": type_filter if not type_filter.is_empty() else null,
+		"found": results,
+		"count": results.size()
+	}}
+
+func handle_reorder(params: Dictionary) -> Dictionary:
+	var node_path = params.get("node_path", "")
+	var new_index = params.get("new_index", 0)
+
+	if node_path.is_empty():
+		return {"error": "Node path is required"}
+
+	var root = _get_edited_scene_root()
+	if not root:
+		return {"error": "No scene is currently being edited"}
+
+	if node_path == "." or node_path == root.name:
+		return {"error": "Cannot reorder the root node"}
+
+	var node = _find_node_by_path(root, node_path)
+	if not node:
+		return {"error": "Node not found: %s" % node_path}
+
+	var parent = node.get_parent()
+	if not parent:
+		return {"error": "Node has no parent"}
+
+	var old_index = node.get_index()
+	var max_index = parent.get_child_count() - 1
+
+	if new_index < 0 or new_index > max_index:
+		return {"error": "Invalid index: %d (valid range: 0-%d)" % [new_index, max_index]}
+
+	parent.move_child(node, new_index)
+
+	return {"result": {
+		"node_path": str(node.get_path()),
+		"old_index": old_index,
+		"new_index": node.get_index()
+	}}
+
+func handle_get_signal_connections(params: Dictionary) -> Dictionary:
+	var node_path = params.get("node_path", "")
+	var signal_filter = params.get("signal_name", "")
+
+	if node_path.is_empty():
+		return {"error": "Node path is required"}
+
+	var root = _get_edited_scene_root()
+	if not root:
+		return {"error": "No scene is currently being edited"}
+
+	var node = _find_node_by_path(root, node_path)
+	if not node:
+		return {"error": "Node not found: %s" % node_path}
+
+	var connections = []
+	var signal_list = node.get_signal_list()
+
+	for sig in signal_list:
+		var sig_name = sig["name"]
+		if not signal_filter.is_empty() and sig_name != signal_filter:
+			continue
+
+		var conn_list = node.get_signal_connection_list(sig_name)
+		for conn in conn_list:
+			var target = conn.get("callable", Callable()).get_object()
+			var method = conn.get("callable", Callable()).get_method()
+			connections.append({
+				"signal": sig_name,
+				"target": str(target.get_path()) if target is Node else str(target),
+				"method": str(method),
+				"flags": conn.get("flags", 0)
+			})
+
+	return {"result": {
+		"node_path": str(node.get_path()),
+		"connections": connections,
+		"count": connections.size()
+	}}
