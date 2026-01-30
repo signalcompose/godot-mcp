@@ -69,6 +69,14 @@ Connect Claude Code to Godot 4.x game engine via Model Context Protocol (MCP).
 /plugin install godot-mcp@signalcompose
 ```
 
+After installing, use the setup command to install the Godot plugin:
+
+```
+/godot-mcp:setup
+```
+
+This will copy the Godot Editor plugin to your project's `addons/` folder.
+
 ### Manual Installation
 
 #### MCP Server
@@ -83,9 +91,34 @@ npx @signalcompose/godot-mcp
 
 #### Godot Plugin
 
-1. Copy `godot-plugin/addons/godot_mcp/` to your Godot project's `addons/` folder
-2. In Godot Editor: Project > Project Settings > Plugins
-3. Enable "Godot MCP"
+The Godot Editor plugin must be installed separately. Choose one method:
+
+**Option A: Using `/godot-mcp:setup` command (Recommended)**
+
+If you have the Claude Code plugin installed, run:
+```
+/godot-mcp:setup
+```
+
+**Option B: From npm package**
+
+After installing `@signalcompose/godot-mcp`, copy the plugin from:
+```bash
+# Find the package location
+npm root -g
+# Copy from: <npm_root>/@signalcompose/godot-mcp/godot-plugin/addons/godot_mcp/
+# To: <your_godot_project>/addons/godot_mcp/
+```
+
+**Option C: From GitHub**
+
+Download the `godot-plugin/addons/godot_mcp/` folder from [the repository](https://github.com/signalcompose/godot-mcp) and copy it to your Godot project's `addons/` folder.
+
+#### Enable the Plugin
+
+1. Open your project in Godot Editor
+2. Go to Project > Project Settings > Plugins
+3. Find "Godot MCP" and enable it
 
 ## Configuration
 
@@ -116,6 +149,7 @@ Add to your MCP settings (`.mcp.json` or Claude Code settings):
 
 ### Slash Commands
 
+- `/godot-mcp:setup` - Install Godot plugin to your project
 - `/godot-mcp:status` - Check connection status
 - `/godot-mcp:debug` - Run diagnostics
 

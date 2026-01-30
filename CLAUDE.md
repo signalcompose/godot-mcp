@@ -86,3 +86,55 @@ Follow DDD (Documentation Driven Development):
 - `docs/onboarding.md` - New contributor guide
 
 Update docs BEFORE or WITH implementation changes.
+
+## Git Workflow
+
+**This project uses Git Flow. Follow these rules strictly.**
+
+### Protected Branches
+
+- `main` - Production releases only
+- `develop` - Integration branch (if exists)
+
+### Branch Rules
+
+1. **NEVER commit directly to `main` or `develop`**
+2. **Always create a feature branch for any changes**
+3. **Use Pull Requests for merging**
+
+### Branch Naming
+
+```
+feature/<description>    # New features
+fix/<description>        # Bug fixes
+docs/<description>       # Documentation updates
+refactor/<description>   # Code refactoring
+```
+
+### Workflow
+
+1. Create feature branch from `develop` (or `main` if no `develop`):
+   ```bash
+   git checkout -b feature/my-feature
+   ```
+
+2. Make changes and commit
+
+3. Push and create Pull Request:
+   ```bash
+   git push -u origin feature/my-feature
+   ```
+
+4. After PR review and merge, delete the feature branch
+
+### Pre-Work Checklist
+
+Before starting any work:
+```bash
+git branch --show-current  # Verify NOT on main/develop
+```
+
+If on protected branch, switch immediately:
+```bash
+git checkout -b feature/<description>
+```
