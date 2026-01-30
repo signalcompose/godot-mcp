@@ -1,0 +1,146 @@
+/**
+ * Error sanitization tests
+ */
+
+import { describe, it, expect } from 'vitest';
+import { sanitizeError } from '../src/errors.js';
+
+describe('sanitizeError', () => {
+  describe('file system errors', () => {
+    it('should sanitize ENOENT to NOT_FOUND', () => {
+      const error = new Error('ENOENT: no such file or directory, open "/etc/passwd"');
+      const result = sanitizeError(error);
+      expect(result.code).toBe('NOT_FOUND');
+      expect(result.message).toBe('The requested resource was not found');
+      expect(result.message).not.toContain('/etc/passwd');
+    });
+
+    it('should sanitize EACCES to ACCESS_DENIED', () => {
+      const error = new Error('EACCES: permission denied, open "/root/secret"');
+      const result = sanitizeError(error);
+      expect(result.code).toBe('ACCESS_DENIED');
+      expect(result.message).toBe('Access to the resource is denied');
+      expect(result.message).not.toContain('/root/secret');
+    });
+
+    it('should sanitize EPERM to ACCESS_DENIED', () => {
+      const error = new Error('EPERM: operation not permitted');
+      const result = sanitizeError(error);
+      expect(result.code).toBe('ACCESS_DENIED');
+    });
+
+    it('should sanitize EEXIST to ALREADY_EXISTS', () => {
+      const error = new Error('EEXIST: file already exists, mkdir "/tmp/test"');
+      const result = sanitizeError(error);
+      expect(result.code).toBe('ALREADY_EXISTS');
+      expect(result.message).toBe('The resource already exists');
+    });
+  });
+
+  describe('connection errors', () => {
+    it('should sanitize Connection errors', () => {
+      const error = new Error('Connection refused to localhost:6505');
+      const result = sanitizeError(error);
+      expect(result.code).toBe('CONNECTION_ERROR');
+      expect(result.message).toBe('Failed to communicate with Godot Editor');
+      expect(result.message).not.toContain('localhost');
+    });
+
+    it('should sanitize WebSocket errors', () => {
+      const error = new Error('WebSocket error: ECONNRESET');
+      const result = sanitizeError(error);
+      expect(result.code).toBe('CONNECTION_ERROR');
+    });
+
+    it('should sanitize timeout errors', () => {
+      const error = new Error('Request timeout after 30000ms');
+      const result = sanitizeError(error);
+      expect(result.code).toBe('TIMEOUT');
+      expect(result.message).toBe('The operation timed out');
+    });
+
+    it('should sanitize Timeout (capitalized) errors', () => {
+      const error = new Error('Timeout exceeded');
+      const result = sanitizeError(error);
+      expect(result.code).toBe('TIMEOUT');
+    });
+  });
+
+  describe('validation errors', () => {
+    it('should sanitize ZodError', () => {
+      const error = new Error('Invalid input');
+      error.name = 'ZodError';
+      const result = sanitizeError(error);
+      expect(result.code).toBe('VALIDATION_ERROR');
+      expect(result.message).toBe('Invalid parameters provided');
+    });
+  });
+
+  describe('path traversal errors', () => {
+    it('should sanitize traversal errors', () => {
+      const error = new Error('Path traversal is not allowed');
+      const result = sanitizeError(error);
+      expect(result.code).toBe('INVALID_PATH');
+      expect(result.message).toBe('Invalid path specified');
+    });
+
+    it('should sanitize errors containing ".."', () => {
+      const error = new Error('Cannot access ../../../etc/passwd');
+      const result = sanitizeError(error);
+      expect(result.code).toBe('INVALID_PATH');
+    });
+  });
+
+  describe('generic errors', () => {
+    it('should sanitize unknown errors to OPERATION_FAILED', () => {
+      const error = new Error('Something unexpected happened at /internal/path.ts:42');
+      const result = sanitizeError(error);
+      expect(result.code).toBe('OPERATION_FAILED');
+      expect(result.message).toBe('The operation failed');
+      expect(result.message).not.toContain('/internal/path');
+    });
+
+    it('should handle errors without message', () => {
+      const error = new Error();
+      const result = sanitizeError(error);
+      expect(result.code).toBe('OPERATION_FAILED');
+    });
+
+    it('should handle non-Error objects', () => {
+      const result = sanitizeError('string error');
+      expect(result.code).toBe('OPERATION_FAILED');
+    });
+
+    it('should handle null/undefined', () => {
+      const result = sanitizeError(null);
+      expect(result.code).toBe('OPERATION_FAILED');
+    });
+  });
+
+  describe('information leakage prevention', () => {
+    it('should not expose file paths', () => {
+      const error = new Error('Error reading /Users/yamato/secret/data.txt: ENOENT');
+      const result = sanitizeError(error);
+      expect(result.message).not.toContain('/Users');
+      expect(result.message).not.toContain('yamato');
+      expect(result.message).not.toContain('secret');
+    });
+
+    it('should not expose stack traces', () => {
+      const error = new Error('Failure');
+      error.stack = `Error: Failure
+        at Function.execute (/app/src/tools/script.ts:42:15)
+        at GodotMCPServer.handleRequest (/app/src/index.ts:135:20)`;
+      const result = sanitizeError(error);
+      expect(JSON.stringify(result)).not.toContain('stack');
+      expect(JSON.stringify(result)).not.toContain('/app/src');
+    });
+
+    it('should not expose internal error codes', () => {
+      const error = new Error('SQLITE_CONSTRAINT: UNIQUE constraint failed');
+      const result = sanitizeError(error);
+      expect(result.message).not.toContain('SQLITE');
+      expect(result.message).not.toContain('UNIQUE');
+    });
+  });
+});

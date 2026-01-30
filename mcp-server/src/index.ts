@@ -16,6 +16,7 @@ import {
 import { zodToJsonSchema } from 'zod-to-json-schema';
 
 import { getGodotClient } from './godot-client.js';
+import { sanitizeError } from './errors.js';
 import { connectionTools } from './tools/connection.js';
 import { projectTools } from './tools/project.js';
 import { sceneTools } from './tools/scene.js';
@@ -51,46 +52,6 @@ function convertToMCPTools(): Tool[] {
       inputSchema: jsonSchema as Tool['inputSchema'],
     };
   });
-}
-
-/**
- * Sanitize error messages to prevent information leakage
- */
-function sanitizeError(error: unknown): { code: string; message: string } {
-  const err = error as Error;
-  const message = err.message || 'Unknown error';
-
-  // File system errors
-  if (message.includes('ENOENT')) {
-    return { code: 'NOT_FOUND', message: 'The requested resource was not found' };
-  }
-  if (message.includes('EACCES') || message.includes('EPERM')) {
-    return { code: 'ACCESS_DENIED', message: 'Access to the resource is denied' };
-  }
-  if (message.includes('EEXIST')) {
-    return { code: 'ALREADY_EXISTS', message: 'The resource already exists' };
-  }
-
-  // WebSocket/Connection errors
-  if (message.includes('Connection') || message.includes('WebSocket')) {
-    return { code: 'CONNECTION_ERROR', message: 'Failed to communicate with Godot Editor' };
-  }
-  if (message.includes('timeout') || message.includes('Timeout')) {
-    return { code: 'TIMEOUT', message: 'The operation timed out' };
-  }
-
-  // Validation errors (Zod)
-  if (err.name === 'ZodError') {
-    return { code: 'VALIDATION_ERROR', message: 'Invalid parameters provided' };
-  }
-
-  // Path traversal attempt
-  if (message.includes('traversal') || message.includes('..')) {
-    return { code: 'INVALID_PATH', message: 'Invalid path specified' };
-  }
-
-  // Generic error - don't expose internal details
-  return { code: 'OPERATION_FAILED', message: 'The operation failed' };
 }
 
 /**
