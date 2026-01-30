@@ -1,0 +1,18 @@
+{
+  "name": "godot-mcp-monorepo",
+  "private": true,
+  "description": "Godot MCP - Model Context Protocol integration for Godot 4.x",
+  "workspaces": [
+    "mcp-server"
+  ],
+  "scripts": {
+    "prepare": "husky",
+    "lint": "npm run lint -w mcp-server",
+    "format": "npm run format -w mcp-server",
+    "test": "npm run test -w mcp-server",
+    "build": "npm run build -w mcp-server"
+  },
+  "devDependencies": {
+    "husky": "^9.1.7"
+  }
+}

@@ -1,0 +1,17 @@
+#!/bin/sh
+set -e
+
+# Run lint-staged for mcp-server
+cd mcp-server
+
+# Run lint-staged
+npx lint-staged
+
+# Run type check
+npm run typecheck
+
+# Run tests
+npm run test:run
+
+# Run build to ensure it compiles
+npm run build

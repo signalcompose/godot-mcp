@@ -33,9 +33,7 @@ describe('scriptTools', () => {
     });
 
     it('should validate path if provided', async () => {
-      await expect(
-        scriptTools.list_scripts.execute({ path: '../../../etc' })
-      ).rejects.toThrow();
+      await expect(scriptTools.list_scripts.execute({ path: '../../../etc' })).rejects.toThrow();
     });
   });
 
@@ -130,9 +128,7 @@ describe('scriptTools', () => {
   describe('add_function', () => {
     it('should require path and function_name', () => {
       expect(() => scriptTools.add_function.parameters.parse({})).toThrow();
-      expect(() =>
-        scriptTools.add_function.parameters.parse({ path: 'res://test.gd' })
-      ).toThrow();
+      expect(() => scriptTools.add_function.parameters.parse({ path: 'res://test.gd' })).toThrow();
     });
 
     it('should accept all function parameters', () => {

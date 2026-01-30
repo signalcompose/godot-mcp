@@ -13,7 +13,9 @@ export const nodeTools = {
   add_node: {
     description: 'Add a new node to the current scene',
     parameters: z.object({
-      parent_path: z.string().describe('Node path of the parent (e.g., ".", "Player", "Player/Sprite2D")'),
+      parent_path: z
+        .string()
+        .describe('Node path of the parent (e.g., ".", "Player", "Player/Sprite2D")'),
       node_type: z.string().describe('Type of node to add (e.g., "Sprite2D", "CollisionShape2D")'),
       node_name: z.string().describe('Name for the new node'),
       properties: z

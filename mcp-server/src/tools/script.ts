@@ -106,7 +106,10 @@ export const scriptTools = {
     parameters: z.object({
       path: z.string().describe('Path to the script file'),
       function_name: z.string().describe('Name of the function'),
-      parameters: z.string().optional().describe('Function parameters (e.g., "speed: float, direction: Vector2")'),
+      parameters: z
+        .string()
+        .optional()
+        .describe('Function parameters (e.g., "speed: float, direction: Vector2")'),
       return_type: z.string().optional().describe('Return type (e.g., "void", "int", "Vector2")'),
       body: z.string().optional().describe('Function body (without indentation)'),
     }),

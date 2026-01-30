@@ -20,9 +20,7 @@ describe('nodeTools', () => {
   describe('add_node', () => {
     it('should require all mandatory parameters', () => {
       expect(() => nodeTools.add_node.parameters.parse({})).toThrow();
-      expect(() =>
-        nodeTools.add_node.parameters.parse({ parent_path: '.' })
-      ).toThrow();
+      expect(() => nodeTools.add_node.parameters.parse({ parent_path: '.' })).toThrow();
     });
 
     it('should accept valid parameters', () => {
@@ -70,9 +68,7 @@ describe('nodeTools', () => {
   describe('modify_node', () => {
     it('should require node_path and properties', () => {
       expect(() => nodeTools.modify_node.parameters.parse({})).toThrow();
-      expect(() =>
-        nodeTools.modify_node.parameters.parse({ node_path: 'Player' })
-      ).toThrow();
+      expect(() => nodeTools.modify_node.parameters.parse({ node_path: 'Player' })).toThrow();
     });
 
     it('should accept valid parameters', () => {
@@ -100,9 +96,9 @@ describe('nodeTools', () => {
     });
 
     it('should validate node path', async () => {
-      await expect(
-        nodeTools.delete_node.execute({ node_path: 'A'.repeat(1001) })
-      ).rejects.toThrow('too long');
+      await expect(nodeTools.delete_node.execute({ node_path: 'A'.repeat(1001) })).rejects.toThrow(
+        'too long'
+      );
     });
   });
 
@@ -123,9 +119,7 @@ describe('nodeTools', () => {
   describe('rename_node', () => {
     it('should require node_path and new_name', () => {
       expect(() => nodeTools.rename_node.parameters.parse({})).toThrow();
-      expect(() =>
-        nodeTools.rename_node.parameters.parse({ node_path: 'Player' })
-      ).toThrow();
+      expect(() => nodeTools.rename_node.parameters.parse({ node_path: 'Player' })).toThrow();
     });
 
     it('should validate new name', async () => {

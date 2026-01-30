@@ -96,9 +96,9 @@ describe('sceneTools', () => {
     });
 
     it('should validate path if provided', async () => {
-      await expect(
-        sceneTools.save_scene.execute({ path: 'res://wrong.gd' })
-      ).rejects.toThrow('not allowed');
+      await expect(sceneTools.save_scene.execute({ path: 'res://wrong.gd' })).rejects.toThrow(
+        'not allowed'
+      );
     });
   });
 

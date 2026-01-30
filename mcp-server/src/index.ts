@@ -103,7 +103,6 @@ class GodotMCPServer {
       try {
         const tool = allTools[name as ToolName];
         const validatedArgs = tool.parameters.parse(args || {});
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const result = await (tool.execute as (args: unknown) => Promise<unknown>)(validatedArgs);
 
         return {
@@ -146,7 +145,7 @@ class GodotMCPServer {
       const client = getGodotClient();
       await client.connect();
       console.error('[Godot MCP] Connected to Godot Editor');
-    } catch (error) {
+    } catch {
       console.error('[Godot MCP] Could not connect to Godot (will retry on first command)');
     }
   }

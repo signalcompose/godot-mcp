@@ -150,7 +150,7 @@ export class GodotClient {
   }
 
   private rejectAllPending(reason: string): void {
-    for (const [_, pending] of this.pendingRequests) {
+    for (const pending of this.pendingRequests.values()) {
       clearTimeout(pending.timeout);
       pending.reject(new Error(reason));
     }

@@ -39,7 +39,10 @@ export const projectTools = {
   get_project_settings: {
     description: 'Get project settings from project.godot',
     parameters: z.object({
-      category: z.string().optional().describe('Settings category (e.g., "application", "rendering")'),
+      category: z
+        .string()
+        .optional()
+        .describe('Settings category (e.g., "application", "rendering")'),
     }),
     execute: async (params: { category?: string }) => {
       const client = getGodotClient();

@@ -63,7 +63,10 @@ export const sceneTools = {
   save_scene: {
     description: 'Save the currently open scene in Godot Editor',
     parameters: z.object({
-      path: z.string().optional().describe('Path to save the scene (uses current path if not specified)'),
+      path: z
+        .string()
+        .optional()
+        .describe('Path to save the scene (uses current path if not specified)'),
     }),
     execute: async (params: { path?: string }) => {
       if (params.path) {
