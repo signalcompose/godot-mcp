@@ -212,6 +212,10 @@ class GodotMCPError extends Error {
 // - TIMEOUT: Request timeout
 // - GODOT_ERROR: Error from Godot
 // - NOT_FOUND: Resource not found
+// - ACCESS_DENIED: Permission denied
+// - ALREADY_EXISTS: Resource already exists
+// - INVALID_PATH: Invalid file/resource path
+// - OPERATION_FAILED: Generic operation failure
 ```
 
 ## Scalability

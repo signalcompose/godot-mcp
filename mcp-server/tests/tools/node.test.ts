@@ -6,9 +6,10 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { nodeTools } from '../../src/tools/node.js';
 
 // Mock the godot-client module
+const mockSendRequest = vi.fn().mockResolvedValue({ success: true });
 vi.mock('../../src/godot-client.js', () => ({
   getGodotClient: vi.fn(() => ({
-    sendRequest: vi.fn().mockResolvedValue({ success: true }),
+    sendRequest: mockSendRequest,
   })),
 }));
 
@@ -347,6 +348,38 @@ describe('nodeTools', () => {
           node_path: 'A'.repeat(1001),
         })
       ).rejects.toThrow('too long');
+    });
+  });
+
+  describe('sendRequest verification', () => {
+    beforeEach(() => {
+      mockSendRequest.mockClear();
+    });
+
+    it('instance_scene should call sendRequest with correct method and params', async () => {
+      await nodeTools.instance_scene.execute({
+        scene_path: 'res://scenes/enemy.tscn',
+        parent_path: 'World',
+        name: 'Enemy1',
+      });
+
+      expect(mockSendRequest).toHaveBeenCalledWith('node.instance', {
+        scene_path: 'res://scenes/enemy.tscn',
+        parent_path: 'World',
+        name: 'Enemy1',
+      });
+    });
+
+    it('duplicate_node should call sendRequest with correct method and params', async () => {
+      await nodeTools.duplicate_node.execute({
+        node_path: 'Player/Sprite2D',
+        new_name: 'Sprite2D_Copy',
+      });
+
+      expect(mockSendRequest).toHaveBeenCalledWith('node.duplicate', {
+        node_path: 'Player/Sprite2D',
+        new_name: 'Sprite2D_Copy',
+      });
     });
   });
 });

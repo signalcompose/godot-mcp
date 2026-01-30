@@ -126,6 +126,7 @@ export const scriptTools = {
       body?: string;
     }) => {
       validateScriptPath(params.path);
+      validateIdentifier(params.function_name, 'function name');
       if (params.body) {
         validateContentSize(params.body, 100_000); // Smaller limit for function body
       }

@@ -6,9 +6,10 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { scriptTools } from '../../src/tools/script.js';
 
 // Mock the godot-client module
+const mockSendRequest = vi.fn().mockResolvedValue({ success: true });
 vi.mock('../../src/godot-client.js', () => ({
   getGodotClient: vi.fn(() => ({
-    sendRequest: vi.fn().mockResolvedValue({ success: true }),
+    sendRequest: mockSendRequest,
   })),
 }));
 
@@ -153,6 +154,15 @@ describe('scriptTools', () => {
         })
       ).rejects.toThrow('too large');
     });
+
+    it('should validate function name', async () => {
+      await expect(
+        scriptTools.add_function.execute({
+          path: 'res://scripts/test.gd',
+          function_name: 'bad-function-name',
+        })
+      ).rejects.toThrow('Invalid function name');
+    });
   });
 
   describe('add_signal', () => {
@@ -219,6 +229,16 @@ describe('scriptTools', () => {
           parameters: [{ name: 'bad param' }],
         })
       ).rejects.toThrow('Invalid parameter name');
+    });
+
+    it('should validate parameter types', async () => {
+      await expect(
+        scriptTools.add_signal.execute({
+          path: 'res://scripts/test.gd',
+          signal_name: 'valid_signal',
+          parameters: [{ name: 'value', type: 'bad-type' }],
+        })
+      ).rejects.toThrow('Invalid parameter type');
     });
   });
 
@@ -335,6 +355,72 @@ describe('scriptTools', () => {
           var_name: '123invalid',
         })
       ).rejects.toThrow('Invalid variable name');
+    });
+  });
+
+  describe('sendRequest verification', () => {
+    beforeEach(() => {
+      mockSendRequest.mockClear();
+    });
+
+    it('add_signal should call sendRequest with correct method and params', async () => {
+      await scriptTools.add_signal.execute({
+        path: 'res://scripts/test.gd',
+        signal_name: 'health_changed',
+        parameters: [{ name: 'old_value', type: 'int' }],
+      });
+
+      expect(mockSendRequest).toHaveBeenCalledWith('script.add_signal', {
+        path: 'res://scripts/test.gd',
+        signal_name: 'health_changed',
+        parameters: [{ name: 'old_value', type: 'int' }],
+      });
+    });
+
+    it('add_export should call sendRequest with correct method and params', async () => {
+      await scriptTools.add_export.execute({
+        path: 'res://scripts/test.gd',
+        var_name: 'speed',
+        type: 'float',
+        default_value: '100.0',
+      });
+
+      expect(mockSendRequest).toHaveBeenCalledWith('script.add_export', {
+        path: 'res://scripts/test.gd',
+        var_name: 'speed',
+        type: 'float',
+        default_value: '100.0',
+      });
+    });
+
+    it('add_property should call sendRequest with correct method and params', async () => {
+      await scriptTools.add_property.execute({
+        path: 'res://scripts/test.gd',
+        var_name: 'velocity',
+        type: 'Vector2',
+      });
+
+      expect(mockSendRequest).toHaveBeenCalledWith('script.add_property', {
+        path: 'res://scripts/test.gd',
+        var_name: 'velocity',
+        type: 'Vector2',
+      });
+    });
+
+    it('add_function should call sendRequest with correct method and params', async () => {
+      await scriptTools.add_function.execute({
+        path: 'res://scripts/test.gd',
+        function_name: 'move',
+        parameters: 'direction: Vector2',
+        return_type: 'void',
+      });
+
+      expect(mockSendRequest).toHaveBeenCalledWith('script.add_function', {
+        path: 'res://scripts/test.gd',
+        function_name: 'move',
+        parameters: 'direction: Vector2',
+        return_type: 'void',
+      });
     });
   });
 });
