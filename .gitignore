@@ -36,3 +36,6 @@ coverage/
 
 # Claude Code local settings (user-specific)
 .claude/settings.local.json
+.claude/plans/ancient-noodling-frog.md
+mcp-server/.claude/plans/ancient-noodling-frog-agent-a9ec914.md
+mcp-server/.claude/plans/ancient-noodling-frog.md
