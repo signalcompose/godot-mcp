@@ -145,8 +145,9 @@ class GodotMCPServer {
       const client = getGodotClient();
       await client.connect();
       console.error('[Godot MCP] Connected to Godot Editor');
-    } catch {
-      console.error('[Godot MCP] Could not connect to Godot (will retry on first command)');
+    } catch (error) {
+      console.error('[Godot MCP] Could not connect to Godot:', error);
+      console.error('[Godot MCP] Will retry on first command');
     }
   }
 

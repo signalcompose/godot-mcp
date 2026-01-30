@@ -63,6 +63,16 @@ describe('nodeTools', () => {
         })
       ).rejects.toThrow('Invalid characters');
     });
+
+    it('should validate node type', async () => {
+      await expect(
+        nodeTools.add_node.execute({
+          parent_path: 'Parent',
+          node_type: 'Bad-Type',
+          node_name: 'Test',
+        })
+      ).rejects.toThrow('Invalid node type');
+    });
   });
 
   describe('modify_node', () => {
@@ -172,6 +182,28 @@ describe('nodeTools', () => {
           method_name: 'method',
         })
       ).rejects.toThrow('Invalid characters');
+    });
+
+    it('should validate signal name', async () => {
+      await expect(
+        nodeTools.connect_signal.execute({
+          source_path: 'Button',
+          signal_name: 'bad-signal',
+          target_path: '.',
+          method_name: '_on_button',
+        })
+      ).rejects.toThrow('Invalid signal name');
+    });
+
+    it('should validate method name', async () => {
+      await expect(
+        nodeTools.connect_signal.execute({
+          source_path: 'Button',
+          signal_name: 'pressed',
+          target_path: '.',
+          method_name: 'bad method',
+        })
+      ).rejects.toThrow('Invalid method name');
     });
   });
 

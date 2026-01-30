@@ -121,9 +121,18 @@ export class GodotClient {
   }
 
   private handleMessage(data: Buffer): void {
-    try {
-      const response: GodotResponse = JSON.parse(data.toString());
+    let response: GodotResponse;
 
+    // Parse JSON separately to provide better error messages
+    try {
+      response = JSON.parse(data.toString());
+    } catch (parseError) {
+      console.error('[GodotClient] Failed to parse message from Godot:', parseError);
+      console.error('[GodotClient] Raw message (first 200 chars):', data.toString().slice(0, 200));
+      return;
+    }
+
+    try {
       // Handle welcome message
       if ('type' in response && (response as Record<string, unknown>).type === 'welcome') {
         console.error('[GodotClient] Received welcome message');
@@ -142,10 +151,15 @@ export class GodotClient {
           } else {
             pending.resolve(response.result);
           }
+        } else {
+          console.error('[GodotClient] Received response for unknown request ID:', response.id);
         }
+      } else {
+        console.error('[GodotClient] Received message without ID:', JSON.stringify(response));
       }
     } catch (error) {
-      console.error('[GodotClient] Error parsing message:', error);
+      console.error('[GodotClient] Error processing message:', error);
+      console.error('[GodotClient] Response was:', JSON.stringify(response));
     }
   }
 

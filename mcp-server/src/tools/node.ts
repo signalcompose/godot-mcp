@@ -4,7 +4,7 @@
 
 import { z } from 'zod';
 import { getGodotClient } from '../godot-client.js';
-import { validateNodePath, validateScriptPath } from '../validation.js';
+import { validateNodePath, validateScriptPath, validateIdentifier } from '../validation.js';
 
 export const nodeTools = {
   /**
@@ -30,6 +30,7 @@ export const nodeTools = {
       properties?: Record<string, unknown>;
     }) => {
       validateNodePath(params.parent_path);
+      validateIdentifier(params.node_type, 'node type');
       validateNodePath(params.node_name);
       const client = getGodotClient();
       return await client.sendRequest('node.add', params);
@@ -135,7 +136,9 @@ export const nodeTools = {
       method_name: string;
     }) => {
       validateNodePath(params.source_path);
+      validateIdentifier(params.signal_name, 'signal name');
       validateNodePath(params.target_path);
+      validateIdentifier(params.method_name, 'method name');
       const client = getGodotClient();
       return await client.sendRequest('node.connect_signal', params);
     },

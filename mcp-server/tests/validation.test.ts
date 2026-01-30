@@ -9,6 +9,7 @@ import {
   validateScenePath,
   validateNodePath,
   validateContentSize,
+  validateIdentifier,
 } from '../src/validation.js';
 
 describe('validateResourcePath', () => {
@@ -173,5 +174,66 @@ describe('validateContentSize', () => {
     const content = 'x'.repeat(1000);
     expect(() => validateContentSize(content, 500)).toThrow('too large');
     expect(() => validateContentSize(content, 1000)).not.toThrow();
+  });
+});
+
+describe('validateIdentifier', () => {
+  describe('valid identifiers', () => {
+    it('should accept simple names', () => {
+      expect(() => validateIdentifier('pressed')).not.toThrow();
+      expect(() => validateIdentifier('Node2D')).not.toThrow();
+      expect(() => validateIdentifier('_ready')).not.toThrow();
+    });
+
+    it('should accept names with underscores', () => {
+      expect(() => validateIdentifier('_on_button_pressed')).not.toThrow();
+      expect(() => validateIdentifier('my_variable')).not.toThrow();
+    });
+
+    it('should accept names with numbers', () => {
+      expect(() => validateIdentifier('node2d')).not.toThrow();
+      expect(() => validateIdentifier('signal_1')).not.toThrow();
+    });
+  });
+
+  describe('invalid identifiers', () => {
+    it('should reject empty names', () => {
+      expect(() => validateIdentifier('')).toThrow('cannot be empty');
+    });
+
+    it('should reject null bytes', () => {
+      expect(() => validateIdentifier('name\0')).toThrow('Invalid characters');
+    });
+
+    it('should reject newlines', () => {
+      expect(() => validateIdentifier('name\n')).toThrow('Invalid characters');
+      expect(() => validateIdentifier('name\r')).toThrow('Invalid characters');
+    });
+
+    it('should reject names starting with numbers', () => {
+      expect(() => validateIdentifier('2DNode')).toThrow('Invalid');
+    });
+
+    it('should reject names with spaces', () => {
+      expect(() => validateIdentifier('my name')).toThrow('Invalid');
+    });
+
+    it('should reject names with special characters', () => {
+      expect(() => validateIdentifier('my-name')).toThrow('Invalid');
+      expect(() => validateIdentifier('my.name')).toThrow('Invalid');
+      expect(() => validateIdentifier('my/name')).toThrow('Invalid');
+    });
+
+    it('should reject excessively long names', () => {
+      const longName = 'a'.repeat(257);
+      expect(() => validateIdentifier(longName)).toThrow('too long');
+    });
+  });
+
+  describe('custom type names', () => {
+    it('should include type name in error messages', () => {
+      expect(() => validateIdentifier('', 'signal name')).toThrow('signal name cannot be empty');
+      expect(() => validateIdentifier('bad-name', 'method name')).toThrow('method name');
+    });
   });
 });

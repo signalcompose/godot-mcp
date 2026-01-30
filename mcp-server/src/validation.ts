@@ -90,3 +90,28 @@ export function validateNodePath(path: string): void {
     throw new Error('Node path too long');
   }
 }
+
+/**
+ * Validate GDScript identifier (signal names, method names, type names)
+ */
+export function validateIdentifier(name: string, type: string = 'identifier'): void {
+  // Must not be empty
+  if (!name || name.length === 0) {
+    throw new Error(`${type} cannot be empty`);
+  }
+
+  // Must not contain dangerous characters
+  if (name.includes('\0') || name.includes('\n') || name.includes('\r')) {
+    throw new Error(`Invalid characters in ${type}`);
+  }
+
+  // Reasonable length limit
+  if (name.length > 256) {
+    throw new Error(`${type} too long`);
+  }
+
+  // GDScript identifiers: start with letter/underscore, contain letters/numbers/underscores
+  if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(name)) {
+    throw new Error(`Invalid ${type} format. Must be a valid GDScript identifier`);
+  }
+}
