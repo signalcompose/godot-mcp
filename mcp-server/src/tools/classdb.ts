@@ -5,7 +5,7 @@
 
 import { z } from 'zod';
 import { getGodotClient } from '../godot-client.js';
-import { validateIdentifier } from '../validation.js';
+import { validateIdentifier, validateFilterPattern } from '../validation.js';
 
 export const classdbTools = {
   /**
@@ -18,7 +18,7 @@ export const classdbTools = {
     }),
     execute: async (params: { filter?: string }) => {
       if (params.filter) {
-        validateIdentifier(params.filter, 'filter');
+        validateFilterPattern(params.filter, 'filter');
       }
       const client = getGodotClient();
       return await client.sendRequest('classdb.get_class_list', params);

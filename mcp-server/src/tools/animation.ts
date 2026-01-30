@@ -59,8 +59,13 @@ export const animationTools = {
     parameters: z.object({
       node_path: z.string().describe('Path to the AnimationPlayer node'),
       paused: z.boolean().optional().describe('Whether to pause (true) or unpause (false)'),
+      restore_speed: z
+        .number()
+        .positive()
+        .optional()
+        .describe('Speed to restore when unpausing (use original_speed_scale from pause response)'),
     }),
-    execute: async (params: { node_path: string; paused?: boolean }) => {
+    execute: async (params: { node_path: string; paused?: boolean; restore_speed?: number }) => {
       validateNodePath(params.node_path);
       const client = getGodotClient();
       return await client.sendRequest('animation.pause', params);

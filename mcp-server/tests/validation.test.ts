@@ -10,6 +10,9 @@ import {
   validateNodePath,
   validateContentSize,
   validateIdentifier,
+  validateFilterPattern,
+  validateTypeHint,
+  validateSettingsCategory,
 } from '../src/validation.js';
 
 describe('validateResourcePath', () => {
@@ -234,6 +237,253 @@ describe('validateIdentifier', () => {
     it('should include type name in error messages', () => {
       expect(() => validateIdentifier('', 'signal name')).toThrow('signal name cannot be empty');
       expect(() => validateIdentifier('bad-name', 'method name')).toThrow('method name');
+    });
+  });
+});
+
+describe('validateFilterPattern', () => {
+  describe('valid patterns', () => {
+    it('should accept simple patterns', () => {
+      expect(() => validateFilterPattern('Node')).not.toThrow();
+      expect(() => validateFilterPattern('Node2D')).not.toThrow();
+    });
+
+    it('should accept patterns with wildcards', () => {
+      expect(() => validateFilterPattern('Node*')).not.toThrow();
+      expect(() => validateFilterPattern('*Node')).not.toThrow();
+      expect(() => validateFilterPattern('*Node*')).not.toThrow();
+      expect(() => validateFilterPattern('Node?D')).not.toThrow();
+    });
+
+    it('should accept patterns with dots', () => {
+      expect(() => validateFilterPattern('Control.Theme')).not.toThrow();
+      expect(() => validateFilterPattern('*.gd')).not.toThrow();
+    });
+
+    it('should accept patterns with spaces', () => {
+      expect(() => validateFilterPattern('My Node')).not.toThrow();
+    });
+
+    it('should accept patterns with hyphens', () => {
+      expect(() => validateFilterPattern('my-pattern')).not.toThrow();
+    });
+  });
+
+  describe('invalid patterns', () => {
+    it('should reject empty patterns', () => {
+      expect(() => validateFilterPattern('')).toThrow('cannot be empty');
+    });
+
+    it('should reject null bytes', () => {
+      expect(() => validateFilterPattern('pattern\0')).toThrow('dangerous characters');
+    });
+
+    it('should reject newlines', () => {
+      expect(() => validateFilterPattern('pattern\n')).toThrow('dangerous characters');
+      expect(() => validateFilterPattern('pattern\r')).toThrow('dangerous characters');
+    });
+
+    it('should reject excessively long patterns', () => {
+      const longPattern = 'a'.repeat(257);
+      expect(() => validateFilterPattern(longPattern)).toThrow('too long');
+    });
+
+    it('should accept patterns at max length (256)', () => {
+      const maxPattern = 'a'.repeat(256);
+      expect(() => validateFilterPattern(maxPattern)).not.toThrow();
+    });
+
+    it('should reject invalid characters', () => {
+      expect(() => validateFilterPattern('pattern$')).toThrow('invalid characters');
+      expect(() => validateFilterPattern('pattern@test')).toThrow('invalid characters');
+      expect(() => validateFilterPattern('pattern;test')).toThrow('invalid characters');
+    });
+
+    it('should reject unicode characters', () => {
+      expect(() => validateFilterPattern('Nodé')).toThrow('invalid characters');
+      expect(() => validateFilterPattern('ノード')).toThrow('invalid characters');
+    });
+
+    it('should accept whitespace-only patterns', () => {
+      // Whitespace is allowed in filter patterns (e.g., "My Node")
+      expect(() => validateFilterPattern('   ')).not.toThrow();
+    });
+  });
+
+  describe('custom type names', () => {
+    it('should include type name in error messages', () => {
+      expect(() => validateFilterPattern('', 'class filter')).toThrow('class filter');
+    });
+  });
+});
+
+describe('validateTypeHint', () => {
+  describe('valid type hints', () => {
+    it('should accept simple type names', () => {
+      expect(() => validateTypeHint('Node2D')).not.toThrow();
+      expect(() => validateTypeHint('Control')).not.toThrow();
+      expect(() => validateTypeHint('_PrivateType')).not.toThrow();
+    });
+
+    it('should accept type names with dots (namespaces)', () => {
+      expect(() => validateTypeHint('Control.Theme')).not.toThrow();
+      expect(() => validateTypeHint('Resource.SubResource')).not.toThrow();
+    });
+
+    it('should accept type names with underscores', () => {
+      expect(() => validateTypeHint('My_Custom_Type')).not.toThrow();
+    });
+  });
+
+  describe('invalid type hints', () => {
+    it('should reject empty type hints', () => {
+      expect(() => validateTypeHint('')).toThrow('cannot be empty');
+    });
+
+    it('should reject null bytes', () => {
+      expect(() => validateTypeHint('Node\0')).toThrow('dangerous characters');
+    });
+
+    it('should reject newlines', () => {
+      expect(() => validateTypeHint('Node\n')).toThrow('dangerous characters');
+      expect(() => validateTypeHint('Node\r')).toThrow('dangerous characters');
+    });
+
+    it('should reject type hints starting with numbers', () => {
+      expect(() => validateTypeHint('2DNode')).toThrow('must be a valid Godot type name');
+    });
+
+    it('should reject type hints starting with dots', () => {
+      expect(() => validateTypeHint('.Node')).toThrow('must be a valid Godot type name');
+      expect(() => validateTypeHint('..Node')).toThrow('must be a valid Godot type name');
+    });
+
+    it('should reject type hints with spaces', () => {
+      expect(() => validateTypeHint('My Type')).toThrow('must be a valid Godot type name');
+    });
+
+    it('should reject type hints with invalid characters', () => {
+      expect(() => validateTypeHint('Type-Name')).toThrow('must be a valid Godot type name');
+      expect(() => validateTypeHint('Type/Name')).toThrow('must be a valid Godot type name');
+      expect(() => validateTypeHint('Type*')).toThrow('must be a valid Godot type name');
+    });
+
+    it('should reject excessively long type hints', () => {
+      const longHint = 'a'.repeat(257);
+      expect(() => validateTypeHint(longHint)).toThrow('too long');
+    });
+
+    it('should accept type hints at max length (256)', () => {
+      // Must start with letter/underscore, so 'A' + 255 'a's
+      const maxHint = 'A' + 'a'.repeat(255);
+      expect(() => validateTypeHint(maxHint)).not.toThrow();
+    });
+
+    it('should reject trailing dots', () => {
+      expect(() => validateTypeHint('Node.')).toThrow('malformed namespace path');
+      expect(() => validateTypeHint('Control.Theme.')).toThrow('malformed namespace path');
+    });
+
+    it('should reject consecutive dots', () => {
+      expect(() => validateTypeHint('Node..Child')).toThrow('malformed namespace path');
+      expect(() => validateTypeHint('A..B..C')).toThrow('malformed namespace path');
+    });
+
+    it('should reject unicode characters', () => {
+      expect(() => validateTypeHint('Nodé')).toThrow('must be a valid Godot type name');
+      expect(() => validateTypeHint('ノード')).toThrow('must be a valid Godot type name');
+    });
+  });
+});
+
+describe('validateSettingsCategory', () => {
+  describe('valid categories', () => {
+    it('should accept simple category names', () => {
+      expect(() => validateSettingsCategory('application')).not.toThrow();
+      expect(() => validateSettingsCategory('rendering')).not.toThrow();
+      expect(() => validateSettingsCategory('_custom')).not.toThrow();
+    });
+
+    it('should accept hierarchical categories', () => {
+      expect(() => validateSettingsCategory('rendering/quality')).not.toThrow();
+      expect(() => validateSettingsCategory('application/config')).not.toThrow();
+      expect(() => validateSettingsCategory('a/b/c/d')).not.toThrow();
+    });
+
+    it('should accept categories with underscores', () => {
+      expect(() => validateSettingsCategory('my_category')).not.toThrow();
+      expect(() => validateSettingsCategory('my_category/sub_category')).not.toThrow();
+    });
+  });
+
+  describe('invalid categories', () => {
+    it('should reject empty categories', () => {
+      expect(() => validateSettingsCategory('')).toThrow('cannot be empty');
+    });
+
+    it('should reject null bytes', () => {
+      expect(() => validateSettingsCategory('category\0')).toThrow('dangerous characters');
+    });
+
+    it('should reject newlines', () => {
+      expect(() => validateSettingsCategory('category\n')).toThrow('dangerous characters');
+      expect(() => validateSettingsCategory('category\r')).toThrow('dangerous characters');
+    });
+
+    it('should reject categories starting with numbers', () => {
+      expect(() => validateSettingsCategory('2d_rendering')).toThrow(
+        'must be a valid category path'
+      );
+    });
+
+    it('should reject categories starting with slashes', () => {
+      expect(() => validateSettingsCategory('/application')).toThrow(
+        'must be a valid category path'
+      );
+      expect(() => validateSettingsCategory('//rendering')).toThrow(
+        'must be a valid category path'
+      );
+    });
+
+    it('should reject categories with spaces', () => {
+      expect(() => validateSettingsCategory('my category')).toThrow(
+        'must be a valid category path'
+      );
+    });
+
+    it('should reject categories with invalid characters', () => {
+      expect(() => validateSettingsCategory('category-name')).toThrow(
+        'must be a valid category path'
+      );
+      expect(() => validateSettingsCategory('category.name')).toThrow(
+        'must be a valid category path'
+      );
+      expect(() => validateSettingsCategory('category*')).toThrow('must be a valid category path');
+    });
+
+    it('should reject excessively long categories', () => {
+      const longCategory = 'a'.repeat(257);
+      expect(() => validateSettingsCategory(longCategory)).toThrow('too long');
+    });
+
+    it('should accept categories at max length (256)', () => {
+      const maxCategory = 'a'.repeat(256);
+      expect(() => validateSettingsCategory(maxCategory)).not.toThrow();
+    });
+
+    it('should reject trailing slashes', () => {
+      expect(() => validateSettingsCategory('rendering/')).toThrow('malformed path');
+      expect(() => validateSettingsCategory('application/config/')).toThrow('malformed path');
+    });
+
+    it('should reject consecutive slashes', () => {
+      expect(() => validateSettingsCategory('a//b')).toThrow('malformed path');
+      expect(() => validateSettingsCategory('rendering//quality')).toThrow('malformed path');
+    });
+
+    it('should reject unicode characters', () => {
+      expect(() => validateSettingsCategory('catégory')).toThrow('must be a valid category path');
+      expect(() => validateSettingsCategory('設定')).toThrow('must be a valid category path');
     });
   });
 });

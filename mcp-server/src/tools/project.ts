@@ -9,6 +9,8 @@ import {
   validateScenePath,
   validateNodePath,
   validateIdentifier,
+  validateSettingsCategory,
+  validateFilterPattern,
 } from '../validation.js';
 
 export const projectTools = {
@@ -34,6 +36,9 @@ export const projectTools = {
       path: z.string().optional().describe('Filter by directory path (e.g., "res://scenes/")'),
     }),
     execute: async (params: { type?: string; path?: string }) => {
+      if (params.type) {
+        validateFilterPattern(params.type, 'resource type');
+      }
       if (params.path) {
         validateResourcePath(params.path);
       }
@@ -54,6 +59,9 @@ export const projectTools = {
         .describe('Settings category (e.g., "application", "rendering")'),
     }),
     execute: async (params: { category?: string }) => {
+      if (params.category) {
+        validateSettingsCategory(params.category);
+      }
       const client = getGodotClient();
       return await client.sendRequest('project.get_settings', params);
     },
@@ -110,6 +118,7 @@ export const projectTools = {
       setting: z.string().describe('Setting path (e.g., "interface/editor/editor_language")'),
     }),
     execute: async (params: { setting: string }) => {
+      validateSettingsCategory(params.setting);
       const client = getGodotClient();
       return await client.sendRequest('project.get_editor_setting', params);
     },
@@ -125,6 +134,7 @@ export const projectTools = {
       value: z.unknown().describe('Value to set for the setting'),
     }),
     execute: async (params: { setting: string; value: unknown }) => {
+      validateSettingsCategory(params.setting);
       const client = getGodotClient();
       return await client.sendRequest('project.set_editor_setting', params);
     },

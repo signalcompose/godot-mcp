@@ -87,6 +87,7 @@ func handle_stop(params: Dictionary) -> Dictionary:
 func handle_pause(params: Dictionary) -> Dictionary:
 	var node_path = params.get("node_path", "")
 	var paused = params.get("paused", true)
+	var restore_speed = params.get("restore_speed", -1.0)  # -1 means use default (1.0)
 
 	if node_path.is_empty():
 		return {"error": "Node path is required"}
@@ -97,16 +98,31 @@ func handle_pause(params: Dictionary) -> Dictionary:
 
 	# AnimationPlayer doesn't have a direct pause method
 	# We use the speed_scale or process mode
+	var original_speed_scale = player.speed_scale
 	if paused:
+		# Only warn if using a custom speed (not 0.0 or 1.0)
+		if player.speed_scale != 0.0 and player.speed_scale != 1.0:
+			push_warning("[Godot MCP] Pausing animation resets speed_scale to 0 (was: %f)" % player.speed_scale)
 		player.speed_scale = 0.0
 	else:
-		player.speed_scale = 1.0
+		# Use restore_speed if provided, otherwise default to 1.0
+		if restore_speed > 0:
+			player.speed_scale = restore_speed
+		else:
+			player.speed_scale = 1.0
 
-	return {"result": {
+	var result = {
 		"node_path": str(player.get_path()),
 		"paused": paused,
-		"current_animation": player.current_animation
-	}}
+		"current_animation": player.current_animation,
+		"speed_scale": player.speed_scale
+	}
+	# Include original speed_scale when pausing so caller can restore it
+	if paused and original_speed_scale != 0.0 and original_speed_scale != 1.0:
+		result["original_speed_scale"] = original_speed_scale
+		result["note"] = "Original speed_scale was %f. Pass restore_speed=%f when unpausing to restore." % [original_speed_scale, original_speed_scale]
+
+	return {"result": result}
 
 func handle_get_animations(params: Dictionary) -> Dictionary:
 	var node_path = params.get("node_path", "")
@@ -120,11 +136,13 @@ func handle_get_animations(params: Dictionary) -> Dictionary:
 
 	var animations = player.get_animation_list()
 	var result = []
+	var warnings = []
 
 	for anim_name in animations:
 		var anim = player.get_animation(anim_name)
 		if not anim:
 			push_warning("[Godot MCP] Could not retrieve animation: %s" % anim_name)
+			warnings.append("Could not retrieve animation: %s" % anim_name)
 			continue
 		result.append({
 			"name": anim_name,
@@ -133,13 +151,18 @@ func handle_get_animations(params: Dictionary) -> Dictionary:
 			"step": anim.step
 		})
 
-	return {"result": {
+	var response = {
 		"node_path": str(player.get_path()),
 		"animations": result,
 		"count": result.size(),
 		"current_animation": player.current_animation,
 		"is_playing": player.is_playing()
-	}}
+	}
+
+	if not warnings.is_empty():
+		response["warnings"] = warnings
+
+	return {"result": response}
 
 func handle_seek(params: Dictionary) -> Dictionary:
 	var node_path = params.get("node_path", "")
