@@ -10,6 +10,7 @@ import {
   validateNodePath,
   validateIdentifier,
   validateSettingsCategory,
+  validateFilterPattern,
 } from '../validation.js';
 
 export const projectTools = {
@@ -35,6 +36,9 @@ export const projectTools = {
       path: z.string().optional().describe('Filter by directory path (e.g., "res://scenes/")'),
     }),
     execute: async (params: { type?: string; path?: string }) => {
+      if (params.type) {
+        validateFilterPattern(params.type, 'resource type');
+      }
       if (params.path) {
         validateResourcePath(params.path);
       }

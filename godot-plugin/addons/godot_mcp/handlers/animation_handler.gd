@@ -130,11 +130,13 @@ func handle_get_animations(params: Dictionary) -> Dictionary:
 
 	var animations = player.get_animation_list()
 	var result = []
+	var warnings = []
 
 	for anim_name in animations:
 		var anim = player.get_animation(anim_name)
 		if not anim:
 			push_warning("[Godot MCP] Could not retrieve animation: %s" % anim_name)
+			warnings.append("Could not retrieve animation: %s" % anim_name)
 			continue
 		result.append({
 			"name": anim_name,
@@ -143,13 +145,18 @@ func handle_get_animations(params: Dictionary) -> Dictionary:
 			"step": anim.step
 		})
 
-	return {"result": {
+	var response = {
 		"node_path": str(player.get_path()),
 		"animations": result,
 		"count": result.size(),
 		"current_animation": player.current_animation,
 		"is_playing": player.is_playing()
-	}}
+	}
+
+	if not warnings.is_empty():
+		response["warnings"] = warnings
+
+	return {"result": response}
 
 func handle_seek(params: Dictionary) -> Dictionary:
 	var node_path = params.get("node_path", "")
