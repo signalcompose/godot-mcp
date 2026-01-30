@@ -26,9 +26,11 @@ export const resourceTools = {
 
   /**
    * Get resource preview
+   * NOTE: This feature is currently unsupported as preview generation requires asynchronous editor UI interaction.
    */
   get_resource_preview: {
-    description: 'Get a preview/thumbnail of a resource (returns base64 encoded image)',
+    description:
+      'Attempt to get a resource preview. NOTE: This feature is currently unsupported - returns an error explaining limitations.',
     parameters: z.object({
       path: z.string().describe('Resource path to get preview for'),
     }),

@@ -71,6 +71,7 @@ export const audioTools = {
       at_position: z.number().int().min(0).optional().describe('Position to insert the effect'),
     }),
     execute: async (params: { bus_name: string; effect_type: string; at_position?: number }) => {
+      validateIdentifier(params.bus_name, 'bus name');
       validateIdentifier(params.effect_type, 'effect type');
       const client = getGodotClient();
       return await client.sendRequest('audio.add_effect', params);

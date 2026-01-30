@@ -470,32 +470,40 @@ Reload current scene.
 **Parameters**: None
 
 #### `set_breakpoint`
-Set or remove a breakpoint in a script.
+Navigate to a specific line in a script (useful for inspecting where a breakpoint should be placed).
+
+**NOTE**: Actual breakpoint toggling requires the `EditorDebuggerPlugin` which is not accessible via MCP. This tool opens the script at the specified line - set the breakpoint manually in the editor if needed.
 
 **Parameters**:
 | Name | Type | Required | Description |
 |------|------|----------|-------------|
 | `path` | string | Yes | Path to the script file |
-| `line` | number | Yes | Line number for the breakpoint (1-based) |
-| `enabled` | boolean | No | Whether the breakpoint is enabled (default: true) |
+| `line` | number | Yes | Line number to navigate to (1-based) |
+| `enabled` | boolean | No | Requested state (for informational purposes only) |
 
 #### `is_debugger_active`
-Check if the debugger is currently active (connected to a running instance).
+Check if a scene is currently running.
+
+**NOTE**: This checks if any scene is playing, not whether debug mode specifically is enabled.
 
 **Parameters**: None
 
 #### `is_debugger_breaked`
-Check if the debugger is currently paused at a breakpoint.
+Query debugger break state.
+
+**NOTE**: Actual break state detection requires `EditorDebuggerPlugin` access. This tool returns scene running status with a null `breaked` field. Check the Debugger panel in the editor for actual break state.
 
 **Parameters**: None
 
 #### `toggle_profiler`
-Enable or disable the performance profiler.
+Request to enable or disable the performance profiler.
+
+**NOTE**: Profiler control requires `EditorDebuggerPlugin` or editor UI interaction. This tool acknowledges the request but cannot apply it programmatically. Use the Debugger > Profiler tab in the editor.
 
 **Parameters**:
 | Name | Type | Required | Description |
 |------|------|----------|-------------|
-| `enabled` | boolean | Yes | Whether to enable or disable the profiler |
+| `enabled` | boolean | Yes | Requested profiler state (for informational purposes only) |
 
 ### Selection Tools
 
@@ -641,7 +649,9 @@ Check if a resource exists at the specified path.
 | `type_hint` | string | No | Optional type hint for the resource |
 
 #### `get_resource_preview`
-Get a preview/thumbnail of a resource (returns base64 encoded image).
+Attempt to get a resource preview.
+
+**NOTE**: This feature is currently unsupported. Preview generation in Godot requires asynchronous callback handling through `EditorResourcePreview.queue_resource_preview()`, which cannot be easily supported in a request-response model. This tool returns an error explaining the limitation. Use `resource_exists` to check if a resource is valid.
 
 **Parameters**:
 | Name | Type | Required | Description |
