@@ -47,15 +47,9 @@ func handle_get_preview(params: Dictionary) -> Dictionary:
 	if not previewer:
 		return {"error": "Could not access EditorResourcePreview"}
 
-	# Note: queue_resource_preview is asynchronous
-	# For simplicity, we'll just confirm the preview was queued
-	# A more complex implementation would use signals to wait for completion
-
-	return {"result": {
-		"path": path,
-		"message": "Preview generation is asynchronous. Check the editor for the preview.",
-		"note": "Direct preview retrieval requires callback handling which is not fully supported in this context"
-	}}
+	# Note: queue_resource_preview is asynchronous and requires callback handling
+	# which cannot be easily supported in a request-response model
+	return {"error": "Preview retrieval is not supported via MCP. Preview generation is asynchronous and requires editor UI. Use resource_exists to check if a resource is valid."}
 
 func handle_check_invalidation(params: Dictionary) -> Dictionary:
 	var path = params.get("path", "")

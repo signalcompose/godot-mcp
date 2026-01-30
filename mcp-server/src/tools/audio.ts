@@ -34,6 +34,7 @@ export const audioTools = {
         .describe('Volume in decibels (-80 to 24, 0 is default)'),
     }),
     execute: async (params: { bus_name: string; volume_db: number }) => {
+      validateIdentifier(params.bus_name, 'bus name');
       const client = getGodotClient();
       return await client.sendRequest('audio.set_volume', params);
     },
@@ -49,6 +50,7 @@ export const audioTools = {
       muted: z.boolean().describe('Whether the bus should be muted'),
     }),
     execute: async (params: { bus_name: string; muted: boolean }) => {
+      validateIdentifier(params.bus_name, 'bus name');
       const client = getGodotClient();
       return await client.sendRequest('audio.set_mute', params);
     },

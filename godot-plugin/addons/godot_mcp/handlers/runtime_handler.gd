@@ -183,7 +183,8 @@ func handle_set_breakpoint(params: Dictionary) -> Dictionary:
 		"path": path,
 		"line": line,
 		"enabled": enabled,
-		"message": "Breakpoint request processed. Note: Actual breakpoint toggling may require manual confirmation in the editor."
+		"script_opened": true,
+		"limitation": "Breakpoint toggling requires EditorDebuggerPlugin. Script was opened at the specified line - set breakpoint manually if needed."
 	}}
 
 func handle_is_debugger_active(_params: Dictionary) -> Dictionary:
@@ -209,9 +210,9 @@ func handle_is_debugger_breaked(_params: Dictionary) -> Dictionary:
 	var is_playing = editor_interface.is_playing_scene()
 
 	return {"result": {
-		"playing": is_playing,
-		"message": "Break state detection requires EditorDebuggerPlugin access",
-		"note": "Check the Debugger panel in the editor for actual break state"
+		"scene_running": is_playing,
+		"breaked": null,
+		"limitation": "Actual break state detection requires EditorDebuggerPlugin access. Check the Debugger panel in the editor."
 	}}
 
 func handle_toggle_profiler(params: Dictionary) -> Dictionary:
@@ -225,7 +226,7 @@ func handle_toggle_profiler(params: Dictionary) -> Dictionary:
 	# or via EditorDebuggerPlugin in custom implementations
 
 	return {"result": {
-		"enabled": enabled,
-		"message": "Profiler toggle requested. Note: Full profiler control requires editor UI interaction.",
-		"note": "Use the Debugger > Profiler tab in the editor for detailed profiling"
+		"requested_state": enabled,
+		"applied": false,
+		"limitation": "Profiler control requires EditorDebuggerPlugin or editor UI. Use Debugger > Profiler tab in the editor."
 	}}

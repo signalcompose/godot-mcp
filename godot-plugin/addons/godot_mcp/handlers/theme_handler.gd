@@ -118,6 +118,5 @@ func handle_get_icon(params: Dictionary) -> Dictionary:
 		"icon_name": icon_name,
 		"node_type": node_type,
 		"width": icon.get_width(),
-		"height": icon.get_height(),
-		"has_alpha": icon.has_alpha() if icon is Image else true
+		"height": icon.get_height()
 	}}

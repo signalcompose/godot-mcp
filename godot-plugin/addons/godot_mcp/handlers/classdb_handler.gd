@@ -177,4 +177,4 @@ func _get_type_name(type_id: int) -> String:
 		TYPE_PACKED_VECTOR3_ARRAY: return "PackedVector3Array"
 		TYPE_PACKED_COLOR_ARRAY: return "PackedColorArray"
 		TYPE_PACKED_VECTOR4_ARRAY: return "PackedVector4Array"
-		_: return "Unknown"
+		_: return "Unknown (type_id: %d)" % type_id

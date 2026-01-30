@@ -17,6 +17,9 @@ export const classdbTools = {
       filter: z.string().optional().describe('Optional filter pattern to match class names'),
     }),
     execute: async (params: { filter?: string }) => {
+      if (params.filter) {
+        validateIdentifier(params.filter, 'filter');
+      }
       const client = getGodotClient();
       return await client.sendRequest('classdb.get_class_list', params);
     },
