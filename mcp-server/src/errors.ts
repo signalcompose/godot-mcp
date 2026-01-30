@@ -67,16 +67,24 @@ interface ZodErrorLike {
 export function sanitizeError(error: unknown): SanitizedError {
   // Handle null/undefined/non-object errors
   if (error === null || error === undefined || typeof error !== 'object') {
-    console.error('[Godot MCP] sanitizeError received non-object error:', typeof error);
+    // Log the actual value (truncated for strings) for debugging
+    const valuePreview = typeof error === 'string' ? error.substring(0, 200) : String(error);
+    console.error('[Godot MCP] sanitizeError received non-object error:', {
+      type: typeof error,
+      value: valuePreview,
+    });
     return { code: ErrorCode.OPERATION_FAILED, message: 'The operation failed' };
   }
 
   // Handle GodotMCPError - use its code and sanitized message
   if (error instanceof GodotMCPError) {
-    // Log details for debugging (not exposed to client)
-    if (error.details) {
-      console.error('[Godot MCP] GodotMCPError details:', error.details);
-    }
+    // Log full error for debugging (not exposed to client)
+    console.error('[Godot MCP] GodotMCPError:', {
+      code: error.code,
+      message: error.message,
+      details: error.details,
+      stack: error.stack,
+    });
     return { code: error.code, message: error.message };
   }
 
@@ -107,10 +115,14 @@ export function sanitizeError(error: unknown): SanitizedError {
     const zodError = err as unknown as ZodErrorLike;
     const issues = zodError.issues || [];
     if (issues.length > 0) {
-      // Extract up to 3 field errors for the message
+      // Extract up to 3 field errors for the message with defensive checks
       const fieldErrors = issues
         .slice(0, 3)
-        .map((i) => `${i.path.join('.')}: ${i.message}`)
+        .map((i) => {
+          const pathStr = Array.isArray(i.path) ? i.path.join('.') : String(i.path ?? 'unknown');
+          const msgStr = typeof i.message === 'string' ? i.message : 'invalid value';
+          return `${pathStr}: ${msgStr}`;
+        })
         .join('; ');
       return {
         code: ErrorCode.VALIDATION_ERROR,
@@ -120,8 +132,11 @@ export function sanitizeError(error: unknown): SanitizedError {
     return { code: ErrorCode.VALIDATION_ERROR, message: 'Invalid parameters provided' };
   }
 
-  // Path traversal attempt
-  if (message.includes('traversal') || message.includes('..')) {
+  // Path traversal attempt - use regex to avoid false positives like "Loading..."
+  // Matches: /../, ^../, /..$ or explicit "traversal" mention
+  const isPathTraversal =
+    message.toLowerCase().includes('traversal') || /(?:^|\/)\.\.(?:\/|$)/.test(message);
+  if (isPathTraversal) {
     return { code: ErrorCode.INVALID_PATH, message: 'Invalid path specified' };
   }
 

@@ -10,7 +10,7 @@
 |------|------------------|-------------------------|
 | **対象** | Claude Desktop | Claude Code |
 | **インストール** | 手動設定 | プラグイン / npm |
-| **テスト** | なし | 179テスト (Vitest) |
+| **テスト** | なし | 188テスト (Vitest) |
 | **CI/CD** | なし | GitHub Actions |
 | **セキュリティ** | 基本的 | 入力検証・エラーサニタイズ |
 
@@ -61,7 +61,7 @@ new Error('Connection to ws://192.168.1.100:6505 failed: ECONNREFUSED');
 
 ### 3. テスト基盤
 
-オリジナルにはテストがありませんでしたが、signalcompose/godot-mcp は **179件のユニットテスト** を含みます。
+オリジナルにはテストがありませんでしたが、signalcompose/godot-mcp は **188件のユニットテスト** を含みます。
 
 ```
 mcp-server/tests/
@@ -214,7 +214,7 @@ signalcompose/godot-mcp は、オリジナルの ee0pdt/Godot-MCP を参考に�
 
 - ✅ **Claude Code への最適化** - プラグイン構造、スラッシュコマンド
 - ✅ **セキュリティ** - 入力バリデーション、エラーサニタイズ
-- ✅ **品質保証** - 179件のテスト、CI/CD
+- ✅ **品質保証** - 188件のテスト、CI/CD
 - ✅ **開発体験** - ESLint, Prettier, Husky
 - ✅ **保守性** - 構造化エラー、詳細ログ
 
