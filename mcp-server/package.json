@@ -76,6 +76,9 @@
   "publishConfig": {
     "access": "public"
   },
+  "optionalDependencies": {
+    "@rollup/rollup-linux-x64-gnu": "^4.57.1"
+  },
   "lint-staged": {
     "*.ts": [
       "eslint --fix",
