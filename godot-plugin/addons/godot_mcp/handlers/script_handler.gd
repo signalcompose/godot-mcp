@@ -456,6 +456,8 @@ func handle_get_current_script(_params: Dictionary) -> Dictionary:
 		if file:
 			content = file.get_as_text()
 			file.close()
+		else:
+			push_warning("[Godot MCP] Could not read script file: %s" % path)
 
 	var metadata = _parse_script_metadata(content)
 

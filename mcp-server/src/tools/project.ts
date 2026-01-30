@@ -4,7 +4,12 @@
 
 import { z } from 'zod';
 import { getGodotClient } from '../godot-client.js';
-import { validateResourcePath, validateNodePath, validateIdentifier } from '../validation.js';
+import {
+  validateResourcePath,
+  validateScenePath,
+  validateNodePath,
+  validateIdentifier,
+} from '../validation.js';
 
 export const projectTools = {
   /**
@@ -90,7 +95,7 @@ export const projectTools = {
       path: z.string().describe('Path to the scene file to reload'),
     }),
     execute: async (params: { path: string }) => {
-      validateResourcePath(params.path);
+      validateScenePath(params.path);
       const client = getGodotClient();
       return await client.sendRequest('project.reload_scene_from_disk', params);
     },
