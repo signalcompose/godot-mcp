@@ -77,6 +77,62 @@ func _register_handlers() -> void:
 		add_child(handler)
 		command_handlers["runtime"] = handler
 
+	# Selection handler
+	if ResourceLoader.exists(handlers_path + "selection_handler.gd"):
+		var handler = load(handlers_path + "selection_handler.gd").new()
+		handler.name = "SelectionHandler"
+		add_child(handler)
+		command_handlers["selection"] = handler
+
+	# ClassDB handler
+	if ResourceLoader.exists(handlers_path + "classdb_handler.gd"):
+		var handler = load(handlers_path + "classdb_handler.gd").new()
+		handler.name = "ClassDBHandler"
+		add_child(handler)
+		command_handlers["classdb"] = handler
+
+	# Undo/Redo handler
+	if ResourceLoader.exists(handlers_path + "undoredo_handler.gd"):
+		var handler = load(handlers_path + "undoredo_handler.gd").new()
+		handler.name = "UndoRedoHandler"
+		add_child(handler)
+		command_handlers["undoredo"] = handler
+
+	# FileSystem handler
+	if ResourceLoader.exists(handlers_path + "filesystem_handler.gd"):
+		var handler = load(handlers_path + "filesystem_handler.gd").new()
+		handler.name = "FileSystemHandler"
+		add_child(handler)
+		command_handlers["filesystem"] = handler
+
+	# Resource handler
+	if ResourceLoader.exists(handlers_path + "resource_handler.gd"):
+		var handler = load(handlers_path + "resource_handler.gd").new()
+		handler.name = "ResourceHandler"
+		add_child(handler)
+		command_handlers["resource"] = handler
+
+	# Animation handler
+	if ResourceLoader.exists(handlers_path + "animation_handler.gd"):
+		var handler = load(handlers_path + "animation_handler.gd").new()
+		handler.name = "AnimationHandler"
+		add_child(handler)
+		command_handlers["animation"] = handler
+
+	# Audio handler
+	if ResourceLoader.exists(handlers_path + "audio_handler.gd"):
+		var handler = load(handlers_path + "audio_handler.gd").new()
+		handler.name = "AudioHandler"
+		add_child(handler)
+		command_handlers["audio"] = handler
+
+	# Theme handler
+	if ResourceLoader.exists(handlers_path + "theme_handler.gd"):
+		var handler = load(handlers_path + "theme_handler.gd").new()
+		handler.name = "ThemeHandler"
+		add_child(handler)
+		command_handlers["theme"] = handler
+
 	print("[Godot MCP] Registered %d command handlers" % command_handlers.size())
 
 func _start_server() -> void:

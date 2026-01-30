@@ -184,6 +184,7 @@ Add to your MCP settings (`.mcp.json` or Claude Code settings):
 | `save_scene` | Save the current scene |
 | `open_scene` | Open a scene in editor |
 | `get_current_scene` | Get current scene info |
+| `get_current_script` | Get currently edited script |
 | `list_scripts` | List all script files |
 | `read_script` | Read script content |
 | `create_script` | Create a new script |

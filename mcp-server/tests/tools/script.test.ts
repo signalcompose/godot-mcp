@@ -18,6 +18,22 @@ describe('scriptTools', () => {
     vi.clearAllMocks();
   });
 
+  describe('get_current_script', () => {
+    it('should have correct description', () => {
+      expect(scriptTools.get_current_script.description).toContain('currently edited');
+    });
+
+    it('should accept empty parameters', () => {
+      const params = scriptTools.get_current_script.parameters.parse({});
+      expect(params).toEqual({});
+    });
+
+    it('should call sendRequest with correct method', async () => {
+      await scriptTools.get_current_script.execute();
+      expect(mockSendRequest).toHaveBeenCalledWith('script.get_current_script', {});
+    });
+  });
+
   describe('list_scripts', () => {
     it('should have correct description', () => {
       expect(scriptTools.list_scripts.description).toContain('GDScript');
@@ -468,6 +484,165 @@ describe('scriptTools', () => {
         function_name: 'move',
         parameters: 'direction: Vector2',
         return_type: 'void',
+      });
+    });
+  });
+
+  describe('get_open_scripts', () => {
+    it('should have correct description', () => {
+      expect(scriptTools.get_open_scripts.description).toContain('open');
+    });
+
+    it('should accept empty parameters', () => {
+      const params = scriptTools.get_open_scripts.parameters.parse({});
+      expect(params).toEqual({});
+    });
+
+    it('should call sendRequest with correct method', async () => {
+      await scriptTools.get_open_scripts.execute();
+
+      expect(mockSendRequest).toHaveBeenCalledWith('script.get_open_scripts', {});
+    });
+  });
+
+  describe('goto_script_line', () => {
+    it('should require path and line', () => {
+      expect(() => scriptTools.goto_script_line.parameters.parse({})).toThrow();
+      expect(() =>
+        scriptTools.goto_script_line.parameters.parse({ path: 'res://test.gd' })
+      ).toThrow();
+    });
+
+    it('should accept valid parameters', () => {
+      const params = scriptTools.goto_script_line.parameters.parse({
+        path: 'res://scripts/player.gd',
+        line: 42,
+        column: 10,
+      });
+      expect(params.path).toBe('res://scripts/player.gd');
+      expect(params.line).toBe(42);
+      expect(params.column).toBe(10);
+    });
+
+    it('should reject line less than 1', () => {
+      expect(() =>
+        scriptTools.goto_script_line.parameters.parse({
+          path: 'res://test.gd',
+          line: 0,
+        })
+      ).toThrow();
+    });
+
+    it('should validate script path', async () => {
+      await expect(
+        scriptTools.goto_script_line.execute({
+          path: 'res://../../../etc/passwd.gd',
+          line: 1,
+        })
+      ).rejects.toThrow('traversal');
+    });
+
+    it('should call sendRequest with correct method and params', async () => {
+      await scriptTools.goto_script_line.execute({
+        path: 'res://scripts/player.gd',
+        line: 25,
+      });
+
+      expect(mockSendRequest).toHaveBeenCalledWith('script.goto_line', {
+        path: 'res://scripts/player.gd',
+        line: 25,
+      });
+    });
+  });
+
+  describe('get_breakpoints', () => {
+    it('should accept empty parameters', () => {
+      const params = scriptTools.get_breakpoints.parameters.parse({});
+      expect(params).toEqual({});
+    });
+
+    it('should accept optional path filter', () => {
+      const params = scriptTools.get_breakpoints.parameters.parse({
+        path: 'res://scripts/player.gd',
+      });
+      expect(params.path).toBe('res://scripts/player.gd');
+    });
+
+    it('should validate path when provided', async () => {
+      await expect(
+        scriptTools.get_breakpoints.execute({
+          path: 'res://../../../etc/passwd.gd',
+        })
+      ).rejects.toThrow('traversal');
+    });
+
+    it('should call sendRequest with correct method', async () => {
+      await scriptTools.get_breakpoints.execute({});
+
+      expect(mockSendRequest).toHaveBeenCalledWith('script.get_breakpoints', {});
+    });
+  });
+
+  describe('get_script_methods', () => {
+    it('should require path', () => {
+      expect(() => scriptTools.get_script_methods.parameters.parse({})).toThrow();
+    });
+
+    it('should accept valid parameters', () => {
+      const params = scriptTools.get_script_methods.parameters.parse({
+        path: 'res://scripts/enemy.gd',
+        include_inherited: true,
+      });
+      expect(params.path).toBe('res://scripts/enemy.gd');
+      expect(params.include_inherited).toBe(true);
+    });
+
+    it('should validate script path', async () => {
+      await expect(
+        scriptTools.get_script_methods.execute({
+          path: 'res://scenes/main.tscn',
+        })
+      ).rejects.toThrow('not allowed');
+    });
+
+    it('should call sendRequest with correct method and params', async () => {
+      await scriptTools.get_script_methods.execute({
+        path: 'res://scripts/player.gd',
+      });
+
+      expect(mockSendRequest).toHaveBeenCalledWith('script.get_methods', {
+        path: 'res://scripts/player.gd',
+      });
+    });
+  });
+
+  describe('get_script_signals', () => {
+    it('should require path', () => {
+      expect(() => scriptTools.get_script_signals.parameters.parse({})).toThrow();
+    });
+
+    it('should accept valid path', () => {
+      const params = scriptTools.get_script_signals.parameters.parse({
+        path: 'res://scripts/game_manager.gd',
+      });
+      expect(params.path).toBe('res://scripts/game_manager.gd');
+    });
+
+    it('should validate script path', async () => {
+      await expect(
+        scriptTools.get_script_signals.execute({
+          path: 'res://../../../etc/passwd.gd',
+        })
+      ).rejects.toThrow('traversal');
+    });
+
+    it('should call sendRequest with correct method and params', async () => {
+      await scriptTools.get_script_signals.execute({
+        path: 'res://scripts/player.gd',
+      });
+
+      expect(mockSendRequest).toHaveBeenCalledWith('script.get_signals', {
+        path: 'res://scripts/player.gd',
       });
     });
   });

@@ -51,6 +51,7 @@ This guide explains how to use Godot MCP tools effectively with Claude Code.
 
 | Tool | Description | Example |
 |------|-------------|---------|
+| `get_current_script` | Get currently edited script | "What script is open?" |
 | `list_scripts` | List all .gd files | "List all scripts" |
 | `read_script` | Read script content | "Show player.gd" |
 | `create_script` | Create new script | "Create enemy AI script" |

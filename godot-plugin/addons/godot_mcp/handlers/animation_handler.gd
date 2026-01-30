@@ -1,0 +1,163 @@
+@tool
+extends Node
+
+func _get_edited_scene_root() -> Node:
+	var plugin = Engine.get_meta("GodotMCPPlugin") if Engine.has_meta("GodotMCPPlugin") else null
+	if not plugin:
+		return null
+	var editor_interface = plugin.get_editor_interface()
+	return editor_interface.get_edited_scene_root()
+
+func _find_node_by_path(root: Node, path: String) -> Node:
+	if path == "." or path == root.name:
+		return root
+	if path.begins_with("./"):
+		path = path.substr(2)
+	return root.get_node_or_null(path)
+
+func _get_animation_player(node_path: String) -> AnimationPlayer:
+	var root = _get_edited_scene_root()
+	if not root:
+		return null
+
+	var node = _find_node_by_path(root, node_path)
+	if not node:
+		return null
+
+	if node is AnimationPlayer:
+		return node
+
+	return null
+
+func handle_play(params: Dictionary) -> Dictionary:
+	var node_path = params.get("node_path", "")
+	var animation_name = params.get("animation_name", "")
+	var backwards = params.get("backwards", false)
+	var custom_speed = params.get("custom_speed", 1.0)
+
+	if node_path.is_empty():
+		return {"error": "Node path is required"}
+
+	if animation_name.is_empty():
+		return {"error": "Animation name is required"}
+
+	var player = _get_animation_player(node_path)
+	if not player:
+		return {"error": "AnimationPlayer not found at: %s" % node_path}
+
+	if not player.has_animation(animation_name):
+		return {"error": "Animation not found: %s" % animation_name}
+
+	if backwards:
+		player.play_backwards(animation_name, -1, custom_speed)
+	else:
+		player.play(animation_name, -1, custom_speed)
+
+	return {"result": {
+		"node_path": str(player.get_path()),
+		"animation": animation_name,
+		"backwards": backwards,
+		"speed": custom_speed,
+		"playing": true
+	}}
+
+func handle_stop(params: Dictionary) -> Dictionary:
+	var node_path = params.get("node_path", "")
+	var keep_state = params.get("keep_state", false)
+
+	if node_path.is_empty():
+		return {"error": "Node path is required"}
+
+	var player = _get_animation_player(node_path)
+	if not player:
+		return {"error": "AnimationPlayer not found at: %s" % node_path}
+
+	var was_playing = player.is_playing()
+	var current_animation = player.current_animation
+
+	player.stop(keep_state)
+
+	return {"result": {
+		"node_path": str(player.get_path()),
+		"was_playing": was_playing,
+		"stopped_animation": current_animation,
+		"keep_state": keep_state
+	}}
+
+func handle_pause(params: Dictionary) -> Dictionary:
+	var node_path = params.get("node_path", "")
+	var paused = params.get("paused", true)
+
+	if node_path.is_empty():
+		return {"error": "Node path is required"}
+
+	var player = _get_animation_player(node_path)
+	if not player:
+		return {"error": "AnimationPlayer not found at: %s" % node_path}
+
+	# AnimationPlayer doesn't have a direct pause method
+	# We use the speed_scale or process mode
+	if paused:
+		player.speed_scale = 0.0
+	else:
+		player.speed_scale = 1.0
+
+	return {"result": {
+		"node_path": str(player.get_path()),
+		"paused": paused,
+		"current_animation": player.current_animation
+	}}
+
+func handle_get_animations(params: Dictionary) -> Dictionary:
+	var node_path = params.get("node_path", "")
+
+	if node_path.is_empty():
+		return {"error": "Node path is required"}
+
+	var player = _get_animation_player(node_path)
+	if not player:
+		return {"error": "AnimationPlayer not found at: %s" % node_path}
+
+	var animations = player.get_animation_list()
+	var result = []
+
+	for anim_name in animations:
+		var anim = player.get_animation(anim_name)
+		if not anim:
+			push_warning("[Godot MCP] Could not retrieve animation: %s" % anim_name)
+			continue
+		result.append({
+			"name": anim_name,
+			"length": anim.length,
+			"loop_mode": anim.loop_mode,
+			"step": anim.step
+		})
+
+	return {"result": {
+		"node_path": str(player.get_path()),
+		"animations": result,
+		"count": result.size(),
+		"current_animation": player.current_animation,
+		"is_playing": player.is_playing()
+	}}
+
+func handle_seek(params: Dictionary) -> Dictionary:
+	var node_path = params.get("node_path", "")
+	var position = params.get("position", 0.0)
+	var update = params.get("update", true)
+
+	if node_path.is_empty():
+		return {"error": "Node path is required"}
+
+	var player = _get_animation_player(node_path)
+	if not player:
+		return {"error": "AnimationPlayer not found at: %s" % node_path}
+
+	player.seek(position, update)
+
+	return {"result": {
+		"node_path": str(player.get_path()),
+		"position": position,
+		"current_animation": player.current_animation,
+		"updated": update
+	}}

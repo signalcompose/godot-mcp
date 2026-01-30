@@ -26,9 +26,12 @@ func _scan_scenes(dir: DirAccess, path: String, scenes: Array) -> void:
 			continue
 
 		if dir.current_is_dir():
-			var subdir = DirAccess.open("res://" + path + file_name)
+			var subdir_path = "res://" + path + file_name
+			var subdir = DirAccess.open(subdir_path)
 			if subdir:
 				_scan_scenes(subdir, path + file_name + "/", scenes)
+			else:
+				push_warning("[Godot MCP] Could not open directory: %s" % subdir_path)
 		else:
 			if file_name.ends_with(".tscn") or file_name.ends_with(".scn"):
 				scenes.append("res://" + path + file_name)
@@ -134,7 +137,9 @@ func handle_create(params: Dictionary) -> Dictionary:
 	if not DirAccess.dir_exists_absolute(dir_path):
 		var dir = DirAccess.open("res://")
 		if dir:
-			dir.make_dir_recursive(dir_path.trim_prefix("res://"))
+			var err = dir.make_dir_recursive(dir_path.trim_prefix("res://"))
+			if err != OK:
+				push_warning("[Godot MCP] Failed to create directory '%s': error code %d" % [dir_path, err])
 
 	# Create root node
 	var root_node: Node = null

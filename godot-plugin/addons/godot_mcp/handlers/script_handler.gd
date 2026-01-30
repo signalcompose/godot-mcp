@@ -1,6 +1,12 @@
 @tool
 extends Node
 
+func _get_editor_interface() -> EditorInterface:
+	var plugin = Engine.get_meta("GodotMCPPlugin", null)
+	if plugin:
+		return plugin.get_editor_interface()
+	return null
+
 func handle_list(params: Dictionary) -> Dictionary:
 	var filter_path = params.get("path", "res://")
 
@@ -26,9 +32,12 @@ func _scan_scripts(dir: DirAccess, path: String, scripts: Array) -> void:
 			continue
 
 		if dir.current_is_dir():
-			var subdir = DirAccess.open("res://" + path + file_name)
+			var subdir_path = "res://" + path + file_name
+			var subdir = DirAccess.open(subdir_path)
 			if subdir:
 				_scan_scripts(subdir, path + file_name + "/", scripts)
+			else:
+				push_warning("[Godot MCP] Could not open directory: %s" % subdir_path)
 		else:
 			if file_name.ends_with(".gd"):
 				scripts.append("res://" + path + file_name)
@@ -425,6 +434,44 @@ func handle_add_export(params: Dictionary) -> Dictionary:
 		"success": true
 	}}
 
+func handle_get_current_script(_params: Dictionary) -> Dictionary:
+	var editor_interface = _get_editor_interface()
+	if not editor_interface:
+		return {"error": "Editor interface not available"}
+
+	var script_editor = editor_interface.get_script_editor()
+	if not script_editor:
+		return {"error": "Script editor not available"}
+
+	var current_script = script_editor.get_current_script()
+	if not current_script:
+		return {"result": {"script_found": false}}
+
+	var path = current_script.resource_path
+	var content = ""
+
+	# Read script content from file for the most up-to-date source
+	if not path.is_empty():
+		var file = FileAccess.open(path, FileAccess.READ)
+		if file:
+			content = file.get_as_text()
+			file.close()
+		else:
+			push_warning("[Godot MCP] Could not read script file: %s" % path)
+
+	var metadata = _parse_script_metadata(content)
+
+	return {"result": {
+		"script_found": true,
+		"path": path,
+		"content": content,
+		"class_name": metadata.class_name,
+		"extends_class": metadata.extends_class,
+		"functions": metadata.functions,
+		"signals": metadata.signals,
+		"properties": metadata.properties
+	}}
+
 func handle_add_property(params: Dictionary) -> Dictionary:
 	var path = params.get("path", "")
 	var var_name = params.get("var_name", "")
@@ -492,3 +539,209 @@ func handle_add_property(params: Dictionary) -> Dictionary:
 		"type": var_type if not var_type.is_empty() else "Variant",
 		"success": true
 	}}
+
+func handle_get_open_scripts(_params: Dictionary) -> Dictionary:
+	var editor_interface = _get_editor_interface()
+	if not editor_interface:
+		return {"error": "Editor interface not available"}
+
+	var script_editor = editor_interface.get_script_editor()
+	if not script_editor:
+		return {"error": "Script editor not available"}
+
+	var open_scripts = script_editor.get_open_scripts()
+	var result = []
+
+	for script in open_scripts:
+		if script:
+			result.append({
+				"path": script.resource_path,
+				"type": script.get_class()
+			})
+
+	return {"result": {
+		"open_scripts": result,
+		"count": result.size()
+	}}
+
+func handle_goto_line(params: Dictionary) -> Dictionary:
+	var path = params.get("path", "")
+	var line = params.get("line", 1)
+	var column = params.get("column", 1)
+
+	if path.is_empty():
+		return {"error": "Script path is required"}
+
+	if not path.begins_with("res://"):
+		path = "res://" + path
+
+	if not FileAccess.file_exists(path):
+		return {"error": "Script file not found: %s" % path}
+
+	var editor_interface = _get_editor_interface()
+	if not editor_interface:
+		return {"error": "Editor interface not available"}
+
+	var script_editor = editor_interface.get_script_editor()
+	if not script_editor:
+		return {"error": "Script editor not available"}
+
+	# Load and open the script
+	var script = load(path)
+	if not script:
+		return {"error": "Failed to load script: %s" % path}
+
+	# Open the script in the editor
+	editor_interface.edit_script(script, line - 1, column - 1)
+
+	return {"result": {
+		"path": path,
+		"line": line,
+		"column": column,
+		"success": true
+	}}
+
+func handle_get_breakpoints(params: Dictionary) -> Dictionary:
+	var filter_path = params.get("path", "")
+
+	var editor_interface = _get_editor_interface()
+	if not editor_interface:
+		return {"error": "Editor interface not available"}
+
+	var script_editor = editor_interface.get_script_editor()
+	if not script_editor:
+		return {"error": "Script editor not available"}
+
+	var breakpoints = script_editor.get_breakpoints()
+	var result = []
+
+	for bp in breakpoints:
+		# bp format: "res://path/to/script.gd:line_number"
+		if bp is String:
+			var parts = bp.rsplit(":", false, 1)
+			if parts.size() == 2:
+				var bp_path = parts[0]
+				var bp_line = parts[1].to_int()
+
+				if filter_path.is_empty() or bp_path == filter_path:
+					result.append({
+						"path": bp_path,
+						"line": bp_line
+					})
+
+	return {"result": {
+		"breakpoints": result,
+		"count": result.size()
+	}}
+
+func handle_get_methods(params: Dictionary) -> Dictionary:
+	var path = params.get("path", "")
+	var include_inherited = params.get("include_inherited", false)
+
+	if path.is_empty():
+		return {"error": "Script path is required"}
+
+	if not path.begins_with("res://"):
+		path = "res://" + path
+
+	if not FileAccess.file_exists(path):
+		return {"error": "Script file not found: %s" % path}
+
+	var script = load(path)
+	if not script:
+		return {"error": "Failed to load script: %s" % path}
+
+	var methods = script.get_script_method_list()
+	var result = []
+
+	for method in methods:
+		var method_info = {
+			"name": method["name"],
+			"args": [],
+			"return_type": _get_type_name(method.get("return", {}).get("type", TYPE_NIL))
+		}
+
+		for arg in method.get("args", []):
+			method_info["args"].append({
+				"name": arg.get("name", ""),
+				"type": _get_type_name(arg.get("type", TYPE_NIL))
+			})
+
+		# Filter inherited methods if needed
+		if not include_inherited:
+			# Methods declared in this script typically don't have PROPERTY_USAGE_SCRIPT_VARIABLE
+			# This is a heuristic - not perfect but works for most cases
+			if method.get("flags", 0) & METHOD_FLAG_VIRTUAL == 0:
+				result.append(method_info)
+		else:
+			result.append(method_info)
+
+	return {"result": {
+		"path": path,
+		"methods": result,
+		"count": result.size()
+	}}
+
+func handle_get_signals(params: Dictionary) -> Dictionary:
+	var path = params.get("path", "")
+
+	if path.is_empty():
+		return {"error": "Script path is required"}
+
+	if not path.begins_with("res://"):
+		path = "res://" + path
+
+	if not FileAccess.file_exists(path):
+		return {"error": "Script file not found: %s" % path}
+
+	var script = load(path)
+	if not script:
+		return {"error": "Failed to load script: %s" % path}
+
+	var signals = script.get_script_signal_list()
+	var result = []
+
+	for sig in signals:
+		var signal_info = {
+			"name": sig["name"],
+			"args": []
+		}
+
+		for arg in sig.get("args", []):
+			signal_info["args"].append({
+				"name": arg.get("name", ""),
+				"type": _get_type_name(arg.get("type", TYPE_NIL))
+			})
+
+		result.append(signal_info)
+
+	return {"result": {
+		"path": path,
+		"signals": result,
+		"count": result.size()
+	}}
+
+func _get_type_name(type_id: int) -> String:
+	match type_id:
+		TYPE_NIL: return "Nil"
+		TYPE_BOOL: return "bool"
+		TYPE_INT: return "int"
+		TYPE_FLOAT: return "float"
+		TYPE_STRING: return "String"
+		TYPE_VECTOR2: return "Vector2"
+		TYPE_VECTOR2I: return "Vector2i"
+		TYPE_RECT2: return "Rect2"
+		TYPE_VECTOR3: return "Vector3"
+		TYPE_TRANSFORM2D: return "Transform2D"
+		TYPE_PLANE: return "Plane"
+		TYPE_QUATERNION: return "Quaternion"
+		TYPE_AABB: return "AABB"
+		TYPE_BASIS: return "Basis"
+		TYPE_TRANSFORM3D: return "Transform3D"
+		TYPE_COLOR: return "Color"
+		TYPE_NODE_PATH: return "NodePath"
+		TYPE_RID: return "RID"
+		TYPE_OBJECT: return "Object"
+		TYPE_DICTIONARY: return "Dictionary"
+		TYPE_ARRAY: return "Array"
+		_: return "Variant"
