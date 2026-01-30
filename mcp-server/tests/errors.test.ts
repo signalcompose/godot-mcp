@@ -68,6 +68,10 @@ describe('isValidErrorCode', () => {
     expect(isValidErrorCode('TIMEOUT')).toBe(true);
     expect(isValidErrorCode('GODOT_ERROR')).toBe(true);
     expect(isValidErrorCode('NOT_FOUND')).toBe(true);
+    expect(isValidErrorCode('ACCESS_DENIED')).toBe(true);
+    expect(isValidErrorCode('ALREADY_EXISTS')).toBe(true);
+    expect(isValidErrorCode('INVALID_PATH')).toBe(true);
+    expect(isValidErrorCode('OPERATION_FAILED')).toBe(true);
   });
 
   it('should return false for invalid error codes', () => {
@@ -179,6 +183,43 @@ describe('sanitizeError', () => {
       expect(result.message).toContain('field3');
       expect(result.message).not.toContain('field4');
     });
+
+    it('should handle ZodError with empty issues array', () => {
+      const error = new Error('Validation failed') as Error & {
+        issues: Array<{ path: string[]; message: string }>;
+      };
+      error.name = 'ZodError';
+      error.issues = [];
+      const result = sanitizeError(error);
+      expect(result.code).toBe('VALIDATION_ERROR');
+      expect(result.message).toBe('Invalid parameters provided');
+    });
+
+    it('should handle ZodError with numeric path elements', () => {
+      const error = new Error('Validation failed') as Error & {
+        issues: Array<{ path: (string | number)[]; message: string }>;
+      };
+      error.name = 'ZodError';
+      error.issues = [{ path: ['items', 0, 'name'], message: 'Required' }];
+      const result = sanitizeError(error);
+      expect(result.code).toBe('VALIDATION_ERROR');
+      expect(result.message).toContain('items.0.name: Required');
+    });
+
+    it('should handle ZodError with malformed issues', () => {
+      const error = new Error('Validation failed') as Error & {
+        issues: Array<{ path?: unknown; message?: unknown }>;
+      };
+      error.name = 'ZodError';
+      error.issues = [
+        { path: undefined, message: 'Error' },
+        { path: ['field'], message: undefined },
+      ];
+      const result = sanitizeError(error);
+      expect(result.code).toBe('VALIDATION_ERROR');
+      expect(result.message).toContain('unknown: Error');
+      expect(result.message).toContain('field: invalid value');
+    });
   });
 
   describe('path traversal errors', () => {
@@ -193,6 +234,31 @@ describe('sanitizeError', () => {
       const error = new Error('Cannot access ../../../etc/passwd');
       const result = sanitizeError(error);
       expect(result.code).toBe('INVALID_PATH');
+    });
+
+    it('should sanitize errors with /..', () => {
+      const error = new Error('Path /foo/../bar is invalid');
+      const result = sanitizeError(error);
+      expect(result.code).toBe('INVALID_PATH');
+    });
+
+    it('should sanitize Windows-style path traversal with ..\\', () => {
+      const error = new Error('Path C:\\foo\\..\\bar is invalid');
+      const result = sanitizeError(error);
+      expect(result.code).toBe('INVALID_PATH');
+    });
+
+    it('should NOT match false positives like "Loading..."', () => {
+      const error = new Error('Loading... please wait');
+      const result = sanitizeError(error);
+      expect(result.code).toBe('OPERATION_FAILED');
+      expect(result.code).not.toBe('INVALID_PATH');
+    });
+
+    it('should NOT match false positives like ellipsis in text', () => {
+      const error = new Error('Processing items 1..10');
+      const result = sanitizeError(error);
+      expect(result.code).toBe('OPERATION_FAILED');
     });
   });
 
@@ -234,8 +300,25 @@ describe('sanitizeError', () => {
       expect(result.code).toBe('OPERATION_FAILED');
     });
 
-    it('should handle null/undefined', () => {
+    it('should handle null', () => {
       const result = sanitizeError(null);
+      expect(result.code).toBe('OPERATION_FAILED');
+      expect(result.message).toBe('The operation failed');
+    });
+
+    it('should handle undefined', () => {
+      const result = sanitizeError(undefined);
+      expect(result.code).toBe('OPERATION_FAILED');
+      expect(result.message).toBe('The operation failed');
+    });
+
+    it('should handle numeric values', () => {
+      const result = sanitizeError(42);
+      expect(result.code).toBe('OPERATION_FAILED');
+    });
+
+    it('should handle boolean values', () => {
+      const result = sanitizeError(false);
       expect(result.code).toBe('OPERATION_FAILED');
     });
   });
