@@ -123,13 +123,15 @@ func handle_get_animations(params: Dictionary) -> Dictionary:
 
 	for anim_name in animations:
 		var anim = player.get_animation(anim_name)
-		if anim:
-			result.append({
-				"name": anim_name,
-				"length": anim.length,
-				"loop_mode": anim.loop_mode,
-				"step": anim.step
-			})
+		if not anim:
+			push_warning("[Godot MCP] Could not retrieve animation: %s" % anim_name)
+			continue
+		result.append({
+			"name": anim_name,
+			"length": anim.length,
+			"loop_mode": anim.loop_mode,
+			"step": anim.step
+		})
 
 	return {"result": {
 		"node_path": str(player.get_path()),

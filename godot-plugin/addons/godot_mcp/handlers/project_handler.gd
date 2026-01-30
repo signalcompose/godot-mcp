@@ -63,9 +63,12 @@ func _scan_resources(dir: DirAccess, path: String, resources: Dictionary, filter
 			continue
 
 		if dir.current_is_dir():
-			var subdir = DirAccess.open("res://" + path + file_name)
+			var subdir_path = "res://" + path + file_name
+			var subdir = DirAccess.open(subdir_path)
 			if subdir:
 				_scan_resources(subdir, path + file_name + "/", resources, filter_type)
+			else:
+				push_warning("[Godot MCP] Could not open directory: %s" % subdir_path)
 		else:
 			var file_path = "res://" + path + file_name
 			var ext = file_name.get_extension().to_lower()

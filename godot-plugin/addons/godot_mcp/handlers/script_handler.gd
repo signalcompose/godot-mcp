@@ -32,9 +32,12 @@ func _scan_scripts(dir: DirAccess, path: String, scripts: Array) -> void:
 			continue
 
 		if dir.current_is_dir():
-			var subdir = DirAccess.open("res://" + path + file_name)
+			var subdir_path = "res://" + path + file_name
+			var subdir = DirAccess.open(subdir_path)
 			if subdir:
 				_scan_scripts(subdir, path + file_name + "/", scripts)
+			else:
+				push_warning("[Godot MCP] Could not open directory: %s" % subdir_path)
 		else:
 			if file_name.ends_with(".gd"):
 				scripts.append("res://" + path + file_name)

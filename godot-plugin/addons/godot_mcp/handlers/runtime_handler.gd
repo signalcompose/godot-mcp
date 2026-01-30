@@ -120,7 +120,21 @@ func handle_reload_scene(_params: Dictionary) -> Dictionary:
 	editor_interface.stop_playing_scene()
 
 	# Small delay before restarting
-	await get_tree().create_timer(0.1).timeout
+	var tree = get_tree()
+	if not tree:
+		push_warning("[Godot MCP] Scene tree not available, cannot delay before restart")
+		# Try to restart immediately
+		if current_scene.is_empty():
+			editor_interface.play_main_scene()
+		else:
+			editor_interface.play_custom_scene(current_scene)
+		return {"result": {
+			"reloaded": true,
+			"scene": current_scene,
+			"warning": "Scene tree was not available for delay"
+		}}
+
+	await tree.create_timer(0.1).timeout
 
 	if current_scene.is_empty():
 		editor_interface.play_main_scene()

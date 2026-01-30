@@ -16,12 +16,14 @@ func handle_get_buses(_params: Dictionary) -> Dictionary:
 
 		for j in range(AudioServer.get_bus_effect_count(i)):
 			var effect = AudioServer.get_bus_effect(i, j)
-			if effect:
-				effects.append({
-					"index": j,
-					"type": effect.get_class(),
-					"enabled": AudioServer.is_bus_effect_enabled(i, j)
-				})
+			if not effect:
+				push_warning("[Godot MCP] Could not retrieve audio effect at bus %d, index %d" % [i, j])
+				continue
+			effects.append({
+				"index": j,
+				"type": effect.get_class(),
+				"enabled": AudioServer.is_bus_effect_enabled(i, j)
+			})
 
 		buses.append({
 			"index": i,

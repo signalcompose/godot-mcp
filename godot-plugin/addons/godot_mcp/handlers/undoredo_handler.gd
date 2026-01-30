@@ -23,7 +23,7 @@ func handle_undo(_params: Dictionary) -> Dictionary:
 	if not root:
 		return {"error": "No scene is currently being edited"}
 
-	# Get history for the current scene
+	# Get global undo/redo history (shared across all editor operations)
 	var history = undo_redo.get_history_undo_redo(EditorUndoRedoManager.GLOBAL_HISTORY)
 
 	if not history or not history.has_undo():
@@ -32,11 +32,14 @@ func handle_undo(_params: Dictionary) -> Dictionary:
 			"message": "Nothing to undo"
 		}}
 
+	# Note: UndoRedo.undo() does not return a success indicator in Godot's API
+	# We verify has_undo() beforehand and trust the operation succeeds
 	history.undo()
 
 	return {"result": {
 		"success": true,
-		"message": "Undo performed"
+		"message": "Undo performed",
+		"note": "Undo success cannot be verified programmatically due to Godot API limitations"
 	}}
 
 func handle_redo(_params: Dictionary) -> Dictionary:
@@ -56,11 +59,14 @@ func handle_redo(_params: Dictionary) -> Dictionary:
 			"message": "Nothing to redo"
 		}}
 
+	# Note: UndoRedo.redo() does not return a success indicator in Godot's API
+	# We verify has_redo() beforehand and trust the operation succeeds
 	history.redo()
 
 	return {"result": {
 		"success": true,
-		"message": "Redo performed"
+		"message": "Redo performed",
+		"note": "Redo success cannot be verified programmatically due to Godot API limitations"
 	}}
 
 func handle_get_history(_params: Dictionary) -> Dictionary:
@@ -95,7 +101,7 @@ func handle_clear_history(params: Dictionary) -> Dictionary:
 	if not undo_redo:
 		return {"error": "Could not access UndoRedo manager"}
 
-	# Clear history for global context
+	# Clear global history (shared across all editor operations)
 	undo_redo.clear_history(true, EditorUndoRedoManager.GLOBAL_HISTORY)
 
 	return {"result": {
