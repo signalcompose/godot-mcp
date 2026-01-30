@@ -75,9 +75,13 @@ Method naming: `{category}.{action}` maps to `handlers/{category}_handler.gd::ha
 - `godot-plugin/addons/godot_mcp/plugin.gd` - WebSocket server, request routing
 - `plugins/godot-mcp/.mcp.json` - MCP server configuration for distribution
 
-## Documentation Structure
+## Development Principles
 
-Follow DDD (Documentation Driven Development):
+### DDD (Documentation Driven Development)
+
+Write documentation BEFORE or WITH implementation changes.
+
+Documentation structure:
 - `docs/INDEX.md` - Central documentation index
 - `docs/requirements.md` - Functional/non-functional requirements
 - `docs/specifications.md` - API specifications
@@ -85,7 +89,21 @@ Follow DDD (Documentation Driven Development):
 - `docs/development-guide.md` - Development workflow
 - `docs/onboarding.md` - New contributor guide
 
-Update docs BEFORE or WITH implementation changes.
+### TDD (Test Driven Development)
+
+Write tests before implementation:
+1. Write a failing test
+2. Write minimal code to pass
+3. Refactor
+
+Test location: `mcp-server/tests/`
+
+### DRY (Don't Repeat Yourself)
+
+Avoid code duplication:
+- Extract common logic into shared utilities
+- Use constants for repeated values
+- Prefer composition over copy-paste
 
 ## Git Workflow
 
