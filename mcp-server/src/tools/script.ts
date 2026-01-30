@@ -4,6 +4,7 @@
 
 import { z } from 'zod';
 import { getGodotClient } from '../godot-client.js';
+import { validateScriptPath, validateResourcePath, validateContentSize } from '../validation.js';
 
 export const scriptTools = {
   /**
@@ -15,6 +16,10 @@ export const scriptTools = {
       path: z.string().optional().describe('Directory path to search (e.g., "res://scripts/")'),
     }),
     execute: async (params: { path?: string }) => {
+      // Validate path if provided
+      if (params.path) {
+        validateResourcePath(params.path);
+      }
       const client = getGodotClient();
       return await client.sendRequest('script.list', params);
     },
@@ -29,6 +34,7 @@ export const scriptTools = {
       path: z.string().describe('Path to the script file (e.g., "res://scripts/player.gd")'),
     }),
     execute: async (params: { path: string }) => {
+      validateScriptPath(params.path);
       const client = getGodotClient();
       return await client.sendRequest('script.read', params);
     },
@@ -51,6 +57,10 @@ export const scriptTools = {
       class_name?: string;
       content?: string;
     }) => {
+      validateScriptPath(params.path);
+      if (params.content) {
+        validateContentSize(params.content);
+      }
       const client = getGodotClient();
       return await client.sendRequest('script.create', params);
     },
@@ -66,6 +76,8 @@ export const scriptTools = {
       content: z.string().describe('New content for the script'),
     }),
     execute: async (params: { path: string; content: string }) => {
+      validateScriptPath(params.path);
+      validateContentSize(params.content);
       const client = getGodotClient();
       return await client.sendRequest('script.modify', params);
     },
@@ -80,6 +92,7 @@ export const scriptTools = {
       path: z.string().describe('Path to the script file'),
     }),
     execute: async (params: { path: string }) => {
+      validateScriptPath(params.path);
       const client = getGodotClient();
       return await client.sendRequest('script.get_metadata', params);
     },
@@ -104,6 +117,10 @@ export const scriptTools = {
       return_type?: string;
       body?: string;
     }) => {
+      validateScriptPath(params.path);
+      if (params.body) {
+        validateContentSize(params.body, 100_000); // Smaller limit for function body
+      }
       const client = getGodotClient();
       return await client.sendRequest('script.add_function', params);
     },

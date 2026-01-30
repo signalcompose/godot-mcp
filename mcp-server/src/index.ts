@@ -13,6 +13,7 @@ import {
   ListToolsRequestSchema,
   Tool,
 } from '@modelcontextprotocol/sdk/types.js';
+import { zodToJsonSchema } from 'zod-to-json-schema';
 
 import { getGodotClient } from './godot-client.js';
 import { connectionTools } from './tools/connection.js';
@@ -35,50 +36,61 @@ const allTools = {
 type ToolName = keyof typeof allTools;
 
 /**
- * Convert tool definitions to MCP tool format
+ * Convert tool definitions to MCP tool format using zod-to-json-schema
  */
 function convertToMCPTools(): Tool[] {
-  return Object.entries(allTools).map(([name, tool]) => ({
-    name,
-    description: tool.description,
-    inputSchema: {
-      type: 'object' as const,
-      properties: tool.parameters._def?.shape
-        ? Object.fromEntries(
-            Object.entries(tool.parameters._def.shape).map(([key, value]) => [
-              key,
-              {
-                type: getZodType(value),
-                description: (value as { description?: string }).description || '',
-              },
-            ])
-          )
-        : {},
-      required: tool.parameters._def?.shape
-        ? Object.entries(tool.parameters._def.shape)
-            .filter(([_, value]) => !(value as { isOptional?: () => boolean }).isOptional?.())
-            .map(([key]) => key)
-        : [],
-    },
-  }));
+  return Object.entries(allTools).map(([name, tool]) => {
+    const jsonSchema = zodToJsonSchema(tool.parameters, {
+      $refStrategy: 'none',
+      target: 'openApi3',
+    });
+
+    return {
+      name,
+      description: tool.description,
+      inputSchema: jsonSchema as Tool['inputSchema'],
+    };
+  });
 }
 
-function getZodType(zodType: unknown): string {
-  const typeName = (zodType as { _def?: { typeName?: string } })?._def?.typeName;
-  switch (typeName) {
-    case 'ZodString':
-      return 'string';
-    case 'ZodNumber':
-      return 'number';
-    case 'ZodBoolean':
-      return 'boolean';
-    case 'ZodArray':
-      return 'array';
-    case 'ZodObject':
-      return 'object';
-    default:
-      return 'string';
+/**
+ * Sanitize error messages to prevent information leakage
+ */
+function sanitizeError(error: unknown): { code: string; message: string } {
+  const err = error as Error;
+  const message = err.message || 'Unknown error';
+
+  // File system errors
+  if (message.includes('ENOENT')) {
+    return { code: 'NOT_FOUND', message: 'The requested resource was not found' };
   }
+  if (message.includes('EACCES') || message.includes('EPERM')) {
+    return { code: 'ACCESS_DENIED', message: 'Access to the resource is denied' };
+  }
+  if (message.includes('EEXIST')) {
+    return { code: 'ALREADY_EXISTS', message: 'The resource already exists' };
+  }
+
+  // WebSocket/Connection errors
+  if (message.includes('Connection') || message.includes('WebSocket')) {
+    return { code: 'CONNECTION_ERROR', message: 'Failed to communicate with Godot Editor' };
+  }
+  if (message.includes('timeout') || message.includes('Timeout')) {
+    return { code: 'TIMEOUT', message: 'The operation timed out' };
+  }
+
+  // Validation errors (Zod)
+  if (err.name === 'ZodError') {
+    return { code: 'VALIDATION_ERROR', message: 'Invalid parameters provided' };
+  }
+
+  // Path traversal attempt
+  if (message.includes('traversal') || message.includes('..')) {
+    return { code: 'INVALID_PATH', message: 'Invalid path specified' };
+  }
+
+  // Generic error - don't expose internal details
+  return { code: 'OPERATION_FAILED', message: 'The operation failed' };
 }
 
 /**
@@ -142,12 +154,16 @@ class GodotMCPServer {
           ],
         };
       } catch (error) {
-        const err = error as Error;
+        // Log full error for debugging (to stderr, not exposed to client)
+        console.error('[Godot MCP] Tool execution error:', error);
+
+        // Return sanitized error to client
+        const sanitized = sanitizeError(error);
         return {
           content: [
             {
               type: 'text',
-              text: `Error: ${err.message}`,
+              text: JSON.stringify(sanitized),
             },
           ],
           isError: true,

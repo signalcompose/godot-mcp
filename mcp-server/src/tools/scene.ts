@@ -4,6 +4,7 @@
 
 import { z } from 'zod';
 import { getGodotClient } from '../godot-client.js';
+import { validateScenePath, validateResourcePath } from '../validation.js';
 
 export const sceneTools = {
   /**
@@ -15,6 +16,9 @@ export const sceneTools = {
       path: z.string().optional().describe('Directory path to search (e.g., "res://scenes/")'),
     }),
     execute: async (params: { path?: string }) => {
+      if (params.path) {
+        validateResourcePath(params.path);
+      }
       const client = getGodotClient();
       return await client.sendRequest('scene.list', params);
     },
@@ -30,6 +34,7 @@ export const sceneTools = {
       include_properties: z.boolean().optional().describe('Include node properties in the output'),
     }),
     execute: async (params: { path: string; include_properties?: boolean }) => {
+      validateScenePath(params.path);
       const client = getGodotClient();
       return await client.sendRequest('scene.read', params);
     },
@@ -46,6 +51,7 @@ export const sceneTools = {
       root_name: z.string().optional().describe('Name of the root node'),
     }),
     execute: async (params: { path: string; root_type: string; root_name?: string }) => {
+      validateScenePath(params.path);
       const client = getGodotClient();
       return await client.sendRequest('scene.create', params);
     },
@@ -60,6 +66,9 @@ export const sceneTools = {
       path: z.string().optional().describe('Path to save the scene (uses current path if not specified)'),
     }),
     execute: async (params: { path?: string }) => {
+      if (params.path) {
+        validateScenePath(params.path);
+      }
       const client = getGodotClient();
       return await client.sendRequest('scene.save', params);
     },
@@ -74,6 +83,7 @@ export const sceneTools = {
       path: z.string().describe('Path to the scene file to open'),
     }),
     execute: async (params: { path: string }) => {
+      validateScenePath(params.path);
       const client = getGodotClient();
       return await client.sendRequest('scene.open', params);
     },

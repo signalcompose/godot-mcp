@@ -101,8 +101,14 @@ export class GodotClient {
       this.ws.on('error', (error: Error) => {
         console.error('[GodotClient] WebSocket error:', error.message);
         if (!this.connected) {
+          // Connection failed during initial connect
           clearTimeout(connectionTimeout);
           reject(error);
+        } else {
+          // Error occurred after connection was established
+          // Mark as disconnected and reject pending requests
+          this.connected = false;
+          this.rejectAllPending(`WebSocket error: ${error.message}`);
         }
       });
 
