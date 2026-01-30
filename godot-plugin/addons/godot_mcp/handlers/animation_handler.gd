@@ -100,7 +100,8 @@ func handle_pause(params: Dictionary) -> Dictionary:
 	# We use the speed_scale or process mode
 	var original_speed_scale = player.speed_scale
 	if paused:
-		if player.speed_scale != 0.0:
+		# Only warn if using a custom speed (not 0.0 or 1.0)
+		if player.speed_scale != 0.0 and player.speed_scale != 1.0:
 			push_warning("[Godot MCP] Pausing animation resets speed_scale to 0 (was: %f)" % player.speed_scale)
 		player.speed_scale = 0.0
 	else:

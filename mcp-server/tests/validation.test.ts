@@ -343,6 +343,11 @@ describe('validateTypeHint', () => {
       expect(() => validateTypeHint('2DNode')).toThrow('must be a valid Godot type name');
     });
 
+    it('should reject type hints starting with dots', () => {
+      expect(() => validateTypeHint('.Node')).toThrow('must be a valid Godot type name');
+      expect(() => validateTypeHint('..Node')).toThrow('must be a valid Godot type name');
+    });
+
     it('should reject type hints with spaces', () => {
       expect(() => validateTypeHint('My Type')).toThrow('must be a valid Godot type name');
     });
@@ -412,6 +417,15 @@ describe('validateSettingsCategory', () => {
 
     it('should reject categories starting with numbers', () => {
       expect(() => validateSettingsCategory('2d_rendering')).toThrow(
+        'must be a valid category path'
+      );
+    });
+
+    it('should reject categories starting with slashes', () => {
+      expect(() => validateSettingsCategory('/application')).toThrow(
+        'must be a valid category path'
+      );
+      expect(() => validateSettingsCategory('//rendering')).toThrow(
         'must be a valid category path'
       );
     });
