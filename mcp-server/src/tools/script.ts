@@ -4,7 +4,12 @@
 
 import { z } from 'zod';
 import { getGodotClient } from '../godot-client.js';
-import { validateScriptPath, validateResourcePath, validateContentSize } from '../validation.js';
+import {
+  validateScriptPath,
+  validateResourcePath,
+  validateContentSize,
+  validateIdentifier,
+} from '../validation.js';
 
 export const scriptTools = {
   /**
@@ -58,6 +63,12 @@ export const scriptTools = {
       content?: string;
     }) => {
       validateScriptPath(params.path);
+      if (params.extends_class) {
+        validateIdentifier(params.extends_class, 'extends class');
+      }
+      if (params.class_name) {
+        validateIdentifier(params.class_name, 'class name');
+      }
       if (params.content) {
         validateContentSize(params.content);
       }
@@ -121,11 +132,107 @@ export const scriptTools = {
       body?: string;
     }) => {
       validateScriptPath(params.path);
+      validateIdentifier(params.function_name, 'function name');
+      if (params.return_type) {
+        validateIdentifier(params.return_type, 'return type');
+      }
       if (params.body) {
         validateContentSize(params.body, 100_000); // Smaller limit for function body
       }
       const client = getGodotClient();
       return await client.sendRequest('script.add_function', params);
+    },
+  },
+
+  /**
+   * Add a signal to a script
+   */
+  add_signal: {
+    description: 'Add a signal definition to a GDScript file',
+    parameters: z.object({
+      path: z.string().describe('Path to the script file'),
+      signal_name: z.string().describe('Name of the signal'),
+      parameters: z
+        .array(
+          z.object({
+            name: z.string().describe('Parameter name'),
+            type: z.string().optional().describe('Parameter type'),
+          })
+        )
+        .optional()
+        .describe('Signal parameters'),
+    }),
+    execute: async (params: {
+      path: string;
+      signal_name: string;
+      parameters?: Array<{ name: string; type?: string }>;
+    }) => {
+      validateScriptPath(params.path);
+      validateIdentifier(params.signal_name, 'signal name');
+      if (params.parameters) {
+        for (const param of params.parameters) {
+          validateIdentifier(param.name, 'parameter name');
+          if (param.type) {
+            validateIdentifier(param.type, 'parameter type');
+          }
+        }
+      }
+      const client = getGodotClient();
+      return await client.sendRequest('script.add_signal', params);
+    },
+  },
+
+  /**
+   * Add an export variable to a script
+   */
+  add_export: {
+    description: 'Add an @export variable to a GDScript file',
+    parameters: z.object({
+      path: z.string().describe('Path to the script file'),
+      var_name: z.string().describe('Variable name'),
+      type: z.string().describe('Variable type (e.g., "int", "float", "String", "Vector2")'),
+      default_value: z.string().optional().describe('Default value for the variable'),
+      hint: z.string().optional().describe('Export hint (e.g., "range(0, 100)", "enum", "flags")'),
+    }),
+    execute: async (params: {
+      path: string;
+      var_name: string;
+      type: string;
+      default_value?: string;
+      hint?: string;
+    }) => {
+      validateScriptPath(params.path);
+      validateIdentifier(params.var_name, 'variable name');
+      validateIdentifier(params.type, 'type');
+      const client = getGodotClient();
+      return await client.sendRequest('script.add_export', params);
+    },
+  },
+
+  /**
+   * Add a property/variable to a script
+   */
+  add_property: {
+    description: 'Add a variable to a GDScript file',
+    parameters: z.object({
+      path: z.string().describe('Path to the script file'),
+      var_name: z.string().describe('Variable name'),
+      type: z.string().optional().describe('Variable type (e.g., "int", "float", "String")'),
+      default_value: z.string().optional().describe('Default value for the variable'),
+    }),
+    execute: async (params: {
+      path: string;
+      var_name: string;
+      type?: string;
+      default_value?: string;
+    }) => {
+      validateScriptPath(params.path);
+      validateIdentifier(params.var_name, 'variable name');
+      if (params.type) {
+        validateIdentifier(params.type, 'type');
+      }
+      const client = getGodotClient();
+      return await client.sendRequest('script.add_property', params);
     },
   },
 };

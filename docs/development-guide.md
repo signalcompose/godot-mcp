@@ -202,6 +202,56 @@ npm run dev
 npm start
 ```
 
+### Test Suite
+
+The project includes **234 unit tests** using Vitest:
+
+```
+mcp-server/tests/
+├── errors.test.ts          # Error handling tests
+├── godot-client.test.ts    # WebSocket client tests
+├── validation.test.ts      # Validation tests
+└── tools/
+    ├── connection.test.ts  # Connection tool tests
+    ├── node.test.ts        # Node operation tests (41 tests)
+    ├── project.test.ts     # Project operation tests
+    ├── runtime.test.ts     # Runtime operation tests
+    ├── scene.test.ts       # Scene operation tests
+    └── script.test.ts      # Script operation tests (49 tests)
+```
+
+**Test Commands**:
+```bash
+npm run test        # Watch mode
+npm run test:run    # Run once
+npm run test:coverage  # With coverage report
+```
+
+### Code Quality Tools
+
+- **ESLint**: TypeScript linter (flat config)
+- **Prettier**: Code formatter
+- **TypeScript**: Strict mode enabled
+
+### Automation
+
+- **Husky**: Pre-commit hooks
+  - lint-staged (ESLint + Prettier)
+  - Type checking
+  - Test execution
+  - Build verification
+
+- **GitHub Actions**: CI/CD pipeline
+  - lint, format check, typecheck
+  - Test execution
+  - Build verification
+
+### Branch Protection
+
+- Direct push to main branch is prohibited
+- CI must pass
+- PR review required (admin can bypass)
+
 ### Manual Testing
 
 1. Start Godot Editor with test-project

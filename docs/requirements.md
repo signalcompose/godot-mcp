@@ -54,6 +54,9 @@ Connect Claude Code to Godot 4.x game engine via Model Context Protocol (MCP), e
 | FR-4.3 | Create new scripts | High |
 | FR-4.4 | Modify existing scripts | High |
 | FR-4.5 | Add functions to scripts | Medium |
+| FR-4.6 | Add signal definitions to scripts | Medium |
+| FR-4.7 | Add @export variables to scripts | Medium |
+| FR-4.8 | Add properties/variables to scripts | Medium |
 
 ### FR-5: Node Operations
 
@@ -66,6 +69,8 @@ Connect Claude Code to Godot 4.x game engine via Model Context Protocol (MCP), e
 | FR-5.5 | Reparent nodes | Medium |
 | FR-5.6 | Connect signals | Medium |
 | FR-5.7 | Attach scripts to nodes | Medium |
+| FR-5.8 | Instance scenes as child nodes | Medium |
+| FR-5.9 | Duplicate nodes | Medium |
 
 ### FR-6: Runtime Control
 
@@ -110,6 +115,10 @@ Connect Claude Code to Godot 4.x game engine via Model Context Protocol (MCP), e
 | NFR-4.1 | Local-only WebSocket communication |
 | NFR-4.2 | No sensitive data transmission |
 | NFR-4.3 | Safe file operations within project scope |
+| NFR-4.4 | Input validation for all user-provided paths |
+| NFR-4.5 | Path traversal attack prevention |
+| NFR-4.6 | Error message sanitization (no internal info leak) |
+| NFR-4.7 | GDScript identifier validation |
 
 ## Constraints
 

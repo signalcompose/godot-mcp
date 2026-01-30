@@ -156,10 +156,67 @@ Error in Handler → {"error": "message"} → GodotClient rejects → MCP return
 
 ## Security Considerations
 
+### Network Security
+
 1. **Local Only**: WebSocket binds to localhost only
 2. **No Authentication**: Relies on local machine security
 3. **File Scope**: Operations limited to Godot project directory
 4. **No Secrets**: No sensitive data in communication
+
+### Input Validation
+
+All inputs from clients are validated before processing:
+
+```typescript
+// Path traversal attack prevention
+validateResourcePath('res://../../../etc/passwd');  // → Error
+
+// Null byte injection prevention
+validateNodePath('Player\0');  // → Error
+
+// GDScript identifier validation
+validateIdentifier('bad-signal', 'signal name');  // → Error
+```
+
+**Validation Rules**:
+- `res://` protocol enforcement
+- `..` path traversal detection and rejection
+- Null byte (`\0`), newline (`\n`, `\r`) detection
+- File extension whitelist validation
+- Path length limits
+
+### Error Sanitization
+
+Internal error information is sanitized before returning to clients:
+
+```typescript
+// Internal error (contains sensitive info)
+new Error('Connection to ws://192.168.1.100:6505 failed: ECONNREFUSED');
+
+// Sanitized response
+'Connection failed. Check if Godot Editor is running.'
+```
+
+### Structured Error Handling
+
+```typescript
+// Structured error class
+class GodotMCPError extends Error {
+  readonly code: ErrorCodeType;
+  readonly details?: Record<string, unknown>;
+}
+
+// Error codes:
+// - VALIDATION_ERROR: Input validation error
+// - CONNECTION_ERROR: Connection error
+// - TIMEOUT: Request timeout
+// - GODOT_ERROR: Error from Godot
+// - NOT_FOUND: Resource not found
+// - ACCESS_DENIED: Permission denied
+// - ALREADY_EXISTS: Resource already exists
+// - INVALID_PATH: Invalid file/resource path
+// - OPERATION_FAILED: Generic operation failure
+```
 
 ## Scalability
 
@@ -167,6 +224,45 @@ Current design is for single-user, local development:
 - One Godot project per connection
 - One active connection at a time
 - No multi-tenant considerations
+
+## Project Structure
+
+```
+signalcompose/godot-mcp:
+├── .claude-plugin/        # Marketplace registration metadata
+├── plugins/godot-mcp/     # Claude Code plugin distribution
+│   ├── .claude-plugin/    # Plugin manifest (actual settings)
+│   ├── .mcp.json          # MCP configuration
+│   ├── commands/          # Slash commands
+│   └── skills/            # Skills
+├── mcp-server/            # MCP Server (enhanced)
+│   ├── src/
+│   │   ├── errors.ts      # Error handling
+│   │   ├── validation.ts  # Input validation
+│   │   └── tools/         # Tool implementations
+│   └── tests/             # Test suite (234 tests)
+├── godot-plugin/          # Godot Editor plugin
+│   └── addons/godot_mcp/
+│       ├── plugin.gd      # Main plugin, WebSocket server
+│       └── handlers/      # Category-based handlers
+└── test-project/          # Test Godot project
+```
+
+## Design Philosophy
+
+This project is a **ground-up reimplementation** optimized for Claude Code, inspired by [ee0pdt/Godot-MCP](https://github.com/ee0pdt/Godot-MCP).
+
+### Key Differentiators
+
+| Aspect | Design Choice |
+|--------|---------------|
+| **Target** | Claude Code (not Claude Desktop) |
+| **Installation** | Plugin / npm (`npx @signalcompose/godot-mcp`) |
+| **Testing** | 234 unit tests (Vitest) |
+| **CI/CD** | GitHub Actions with branch protection |
+| **Security** | Input validation, error sanitization |
+| **Handler Pattern** | Category-based separation (`handlers/`) |
+| **Protocol** | JSON-RPC-like messaging over WebSocket |
 
 ## Future Considerations
 
