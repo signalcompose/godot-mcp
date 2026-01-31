@@ -170,46 +170,26 @@ Add to your MCP settings (`.mcp.json` or Claude Code settings):
 
 ### MCP Tools
 
-| Tool | Description |
-|------|-------------|
-| `godot_connect` | Connect and verify connection to Godot |
-| `godot_status` | Get detailed connection status |
-| `godot_ping` | Ping Godot to check responsiveness |
-| `get_project_info` | Get project information |
-| `list_resources` | List project resources |
-| `get_project_settings` | Get project settings |
-| `list_scenes` | List all scene files |
-| `read_scene` | Read scene structure |
-| `create_scene` | Create a new scene |
-| `save_scene` | Save the current scene |
-| `open_scene` | Open a scene in editor |
-| `get_current_scene` | Get current scene info |
-| `get_current_script` | Get currently edited script |
-| `list_scripts` | List all script files |
-| `read_script` | Read script content |
-| `create_script` | Create a new script |
-| `modify_script` | Modify script content |
-| `get_script_metadata` | Get script metadata |
-| `add_function` | Add function to script |
-| `add_signal` | Add signal to script |
-| `add_export` | Add @export variable to script |
-| `add_property` | Add variable to script |
-| `add_node` | Add node to scene |
-| `instance_scene` | Instance scene as child node |
-| `duplicate_node` | Duplicate a node |
-| `modify_node` | Modify node properties |
-| `delete_node` | Delete node from scene |
-| `get_node_info` | Get node information |
-| `rename_node` | Rename a node |
-| `reparent_node` | Move node to new parent |
-| `connect_signal` | Connect a signal |
-| `attach_script` | Attach script to node |
-| `run_project` | Run the project |
-| `run_scene` | Run a specific scene |
-| `stop_project` | Stop running project |
-| `get_runtime_status` | Get runtime status |
-| `get_debug_output` | Get debug output |
-| `reload_scene` | Reload current scene |
+90+ tools organized by category:
+
+| Category | Capabilities |
+|----------|--------------|
+| **Connection** | Connect to Godot, check status, ping for responsiveness |
+| **Project** | Get project info, list resources, settings, input actions; save all scenes; editor settings |
+| **Scene** | List, read, create, save, open scenes; get current scene info; reload from disk |
+| **Script** | Read/write scripts, add functions/signals/properties/@export; navigate lines; list open scripts |
+| **Node** | Add, modify, delete, rename, reparent nodes; connect signals; manage groups; find by pattern |
+| **Runtime** | Run/stop project, debug output, breakpoints, profiler control |
+| **Selection** | Get/set editor node selection |
+| **ClassDB** | Query class list, hierarchy, methods, properties, signals |
+| **Undo/Redo** | Undo, redo, get history, clear history |
+| **FileSystem** | Scan filesystem, reimport files, check file types |
+| **Resource** | Check resource existence, preview invalidation |
+| **Animation** | Play, stop, pause, seek animations on AnimationPlayer nodes |
+| **Audio** | Get audio buses, set volume/mute, add effects |
+| **Theme** | Get editor theme colors and icons |
+
+> **Full specification**: See [docs/specifications.md](docs/specifications.md#mcp-tools-specification) for complete tool documentation with parameters and examples.
 
 ## Development
 
