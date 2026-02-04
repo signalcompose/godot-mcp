@@ -59,7 +59,16 @@ export class TaskStore extends EventEmitter {
     allTasks.sort((a, b) => b.createdAt - a.createdAt);
 
     // Simple pagination: cursor is the start index
-    const startIndex = cursor ? parseInt(cursor, 10) : 0;
+    let startIndex = 0;
+    if (cursor) {
+      const parsed = parseInt(cursor, 10);
+      if (isNaN(parsed) || parsed < 0) {
+        console.error(`[TaskStore] Invalid cursor value: "${cursor}", defaulting to 0`);
+        startIndex = 0;
+      } else {
+        startIndex = parsed;
+      }
+    }
     const pageSize = 50;
     const paginatedTasks = allTasks.slice(startIndex, startIndex + pageSize);
 
@@ -75,6 +84,7 @@ export class TaskStore extends EventEmitter {
   updateTask(update: TaskStatusUpdate): Task | undefined {
     const task = this.tasks.get(update.taskId);
     if (!task) {
+      console.error(`[TaskStore] updateTask: task not found: ${update.taskId}`);
       return undefined;
     }
 
@@ -202,4 +212,14 @@ export function getTaskStore(): TaskStore {
     taskStoreInstance = new TaskStore();
   }
   return taskStoreInstance;
+}
+
+/**
+ * Reset the singleton instance (for testing)
+ */
+export function resetTaskStore(): void {
+  if (taskStoreInstance) {
+    taskStoreInstance.dispose();
+    taskStoreInstance = null;
+  }
 }

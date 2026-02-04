@@ -13,11 +13,15 @@ func _get_resource_previewer() -> EditorResourcePreview:
 		return null
 	return editor_interface.get_resource_previewer()
 
-func _get_job_manager():
+func _get_job_manager() -> Node:
 	var plugin = Engine.get_meta("GodotMCPPlugin") if Engine.has_meta("GodotMCPPlugin") else null
 	if not plugin:
+		push_warning("[Godot MCP] Plugin not found in Engine meta")
 		return null
-	return plugin.get_job_manager()
+	var manager = plugin.get_job_manager()
+	if not manager:
+		push_warning("[Godot MCP] Job manager not available from plugin")
+	return manager
 
 func handle_exists(params: Dictionary) -> Dictionary:
 	var path = params.get("path", "")
@@ -76,9 +80,11 @@ func _on_preview_generated(path: String, preview: Texture2D, thumbnail_preview: 
 	var job_id = userdata as String
 	var job_manager = _get_job_manager()
 	if not job_manager:
+		push_error("[Godot MCP] _on_preview_generated: job_manager unavailable, cannot complete job %s for path %s" % [job_id, path])
 		return
 
 	if preview == null:
+		push_warning("[Godot MCP] Preview generation failed for: %s (job: %s)" % [path, job_id])
 		job_manager.fail_job(job_id, "Failed to generate preview for: %s" % path)
 		return
 

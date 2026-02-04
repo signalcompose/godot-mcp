@@ -82,6 +82,7 @@ func update_progress(job_id: String, progress: float, message: String = "") -> v
 func get_job(job_id: String) -> Dictionary:
 	if _jobs.has(job_id):
 		return _jobs[job_id].duplicate()
+	push_warning("[Godot MCP] get_job: job not found: %s" % job_id)
 	return {}
 
 
@@ -96,6 +97,7 @@ func list_jobs() -> Array:
 
 func cancel_job(job_id: String) -> bool:
 	if not _jobs.has(job_id):
+		push_warning("[Godot MCP] cancel_job: job not found: %s" % job_id)
 		return false
 
 	var job = _jobs[job_id]
@@ -105,6 +107,7 @@ func cancel_job(job_id: String) -> bool:
 		job.updated_at = Time.get_ticks_msec()
 		return true
 
+	push_warning("[Godot MCP] cancel_job: cannot cancel job %s (status: %s)" % [job_id, job.status])
 	return false
 
 

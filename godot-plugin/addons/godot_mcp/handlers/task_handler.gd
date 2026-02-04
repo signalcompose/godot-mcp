@@ -5,11 +5,15 @@ extends Node
 ## Handles job-related requests from MCP server.
 
 
-func _get_job_manager():
+func _get_job_manager() -> Node:
 	var plugin = Engine.get_meta("GodotMCPPlugin") if Engine.has_meta("GodotMCPPlugin") else null
 	if not plugin:
+		push_warning("[Godot MCP] Plugin not found in Engine meta")
 		return null
-	return plugin.get_job_manager()
+	var manager = plugin.get_job_manager()
+	if not manager:
+		push_warning("[Godot MCP] Job manager not available from plugin")
+	return manager
 
 
 func handle_list(params: Dictionary) -> Dictionary:
