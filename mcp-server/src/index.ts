@@ -11,9 +11,14 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import {
   CallToolRequestSchema,
   ListToolsRequestSchema,
+  ListTasksRequestSchema,
+  GetTaskRequestSchema,
+  CancelTaskRequestSchema,
   Tool,
 } from '@modelcontextprotocol/sdk/types.js';
 import { zodToJsonSchema } from 'zod-to-json-schema';
+
+import { getTaskStore, handleListTasks, handleGetTask, handleCancelTask } from './tasks/index.js';
 
 import { getGodotClient } from './godot-client.js';
 import { sanitizeError } from './errors.js';
@@ -85,6 +90,10 @@ class GodotMCPServer {
       {
         capabilities: {
           tools: {},
+          tasks: {
+            list: {},
+            cancel: {},
+          },
         },
       }
     );
@@ -98,6 +107,34 @@ class GodotMCPServer {
       return {
         tools: convertToMCPTools(),
       };
+    });
+
+    // Task handlers
+    this.server.setRequestHandler(ListTasksRequestSchema, async (request) => {
+      try {
+        return handleListTasks({ cursor: request.params?.cursor });
+      } catch (error) {
+        console.error('[Godot MCP] ListTasks error:', error);
+        throw error;
+      }
+    });
+
+    this.server.setRequestHandler(GetTaskRequestSchema, async (request) => {
+      try {
+        return handleGetTask({ taskId: request.params.taskId });
+      } catch (error) {
+        console.error('[Godot MCP] GetTask error:', error);
+        throw error;
+      }
+    });
+
+    this.server.setRequestHandler(CancelTaskRequestSchema, async (request) => {
+      try {
+        return handleCancelTask({ taskId: request.params.taskId });
+      } catch (error) {
+        console.error('[Godot MCP] CancelTask error:', error);
+        throw error;
+      }
     });
 
     // Handle tool calls
@@ -171,6 +208,7 @@ class GodotMCPServer {
     console.error('[Godot MCP] Stopping server...');
     const client = getGodotClient();
     client.disconnect();
+    getTaskStore().dispose();
     await this.server.close();
     console.error('[Godot MCP] Server stopped');
   }

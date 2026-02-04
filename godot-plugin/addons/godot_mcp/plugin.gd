@@ -7,6 +7,7 @@ var tcp_server := TCPServer.new()
 var clients := {}
 var next_client_id := 1
 var command_handlers := {}
+var _job_manager: Node = null
 
 signal client_connected(id: int)
 signal client_disconnected(id: int)
@@ -30,13 +31,30 @@ class WebSocketClient:
 
 func _enter_tree() -> void:
 	Engine.set_meta("GodotMCPPlugin", self)
+	_setup_job_manager()
 	_register_handlers()
 	_start_server()
+
+
+func _setup_job_manager() -> void:
+	var job_manager_path = "res://addons/godot_mcp/job_manager.gd"
+	if ResourceLoader.exists(job_manager_path):
+		_job_manager = load(job_manager_path).new()
+		_job_manager.name = "JobManager"
+		add_child(_job_manager)
+		print("[Godot MCP] Job manager initialized")
+
+
+func get_job_manager() -> Node:
+	return _job_manager
 
 func _exit_tree() -> void:
 	if Engine.has_meta("GodotMCPPlugin"):
 		Engine.remove_meta("GodotMCPPlugin")
 	_stop_server()
+	if _job_manager:
+		_job_manager.queue_free()
+		_job_manager = null
 
 func _register_handlers() -> void:
 	# Register command handlers
@@ -132,6 +150,13 @@ func _register_handlers() -> void:
 		handler.name = "ThemeHandler"
 		add_child(handler)
 		command_handlers["theme"] = handler
+
+	# Task handler (for async job management)
+	if ResourceLoader.exists(handlers_path + "task_handler.gd"):
+		var handler = load(handlers_path + "task_handler.gd").new()
+		handler.name = "TaskHandler"
+		add_child(handler)
+		command_handlers["task"] = handler
 
 	print("[Godot MCP] Registered %d command handlers" % command_handlers.size())
 
