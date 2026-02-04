@@ -29,6 +29,13 @@
 │  │  - Request/response handling                      │   │
 │  │  - Reconnection logic                             │   │
 │  └──────────────────────────────────────────────────┘   │
+│                                                          │
+│  ┌──────────────────────────────────────────────────┐   │
+│  │              TaskStore                            │   │
+│  │  - In-memory task state management                │   │
+│  │  - MCP Tasks API support                          │   │
+│  │  - Auto-cleanup of completed tasks                │   │
+│  └──────────────────────────────────────────────────┘   │
 └─────────────────────┬───────────────────────────────────┘
                       │ WebSocket (localhost:6505)
                       │ - JSON-RPC messages
@@ -48,10 +55,17 @@
 │  │  Project    │  │   Scene     │  │  Script     │     │
 │  │  Handler    │  │   Handler   │  │  Handler    │     │
 │  └─────────────┘  └─────────────┘  └─────────────┘     │
-│  ┌─────────────┐  ┌─────────────┐                       │
-│  │    Node     │  │  Runtime    │                       │
-│  │   Handler   │  │   Handler   │                       │
-│  └─────────────┘  └─────────────┘                       │
+│  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐     │
+│  │    Node     │  │  Runtime    │  │    Task     │     │
+│  │   Handler   │  │   Handler   │  │   Handler   │     │
+│  └─────────────┘  └─────────────┘  └─────────────┘     │
+│                                                          │
+│  ┌──────────────────────────────────────────────────┐   │
+│  │              JobManager                           │   │
+│  │  - Async job tracking                             │   │
+│  │  - Progress and status updates                    │   │
+│  │  - Auto-cleanup of completed jobs                 │   │
+│  └──────────────────────────────────────────────────┘   │
 │                                                          │
 │  ┌──────────────────────────────────────────────────┐   │
 │  │              Godot EditorInterface                │   │
@@ -82,6 +96,7 @@
 | `src/godot-client.ts` | WebSocket client singleton |
 | `src/types.ts` | Type definitions |
 | `src/tools/*.ts` | Tool implementations |
+| `src/tasks/` | MCP Tasks API support |
 
 **Design Decisions**:
 1. **Singleton GodotClient**: Single connection shared across all tools
@@ -100,6 +115,7 @@
 | `plugin.cfg` | Plugin metadata |
 | `plugin.gd` | Main plugin, WebSocket server |
 | `handlers/*.gd` | Command handlers |
+| `job_manager.gd` | Async job tracking |
 
 **Design Decisions**:
 1. **EditorPlugin**: Runs in editor context with full access
@@ -152,6 +168,34 @@
 
 ```
 Error in Handler → {"error": "message"} → GodotClient rejects → MCP returns error → Claude displays error
+```
+
+### Async Operation Flow (e.g., Preview Generation)
+
+```
+1. User: "Get preview for res://icon.svg"
+   │
+2. Claude Code: Calls `get_resource_preview` tool
+   │
+3. MCP Server: Sends request to Godot
+   │
+4. Godot Plugin: JobManager creates job, queues preview
+   │  Returns: {"job_id": "job_123_1", "status": "pending"}
+   │
+5. Claude Code: Receives job_id, can poll for status
+   │
+   ├── (Async) Godot generates preview
+   │   │
+   │   └── JobManager.complete_job() with result
+   │
+6. Claude Code: Calls `job_get` or `job_get_result`
+   │
+7. MCP Server: Fetches job status from Godot
+   │
+8. Godot Plugin: Returns job with result
+   │  {"status": "completed", "result": {"preview": {...}}}
+   │
+9. Claude Code: Displays preview data to user
 ```
 
 ## Security Considerations
