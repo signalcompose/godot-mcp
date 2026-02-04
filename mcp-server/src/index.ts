@@ -36,6 +36,7 @@ import { resourceTools } from './tools/resource.js';
 import { animationTools } from './tools/animation.js';
 import { audioTools } from './tools/audio.js';
 import { themeTools } from './tools/theme.js';
+import { taskTools } from './tools/task.js';
 
 // All tools combined
 const allTools = {
@@ -53,6 +54,7 @@ const allTools = {
   ...animationTools,
   ...audioTools,
   ...themeTools,
+  ...taskTools,
 };
 
 type ToolName = keyof typeof allTools;

@@ -13,6 +13,12 @@ func _get_resource_previewer() -> EditorResourcePreview:
 		return null
 	return editor_interface.get_resource_previewer()
 
+func _get_job_manager():
+	var plugin = Engine.get_meta("GodotMCPPlugin") if Engine.has_meta("GodotMCPPlugin") else null
+	if not plugin:
+		return null
+	return plugin.get_job_manager()
+
 func handle_exists(params: Dictionary) -> Dictionary:
 	var path = params.get("path", "")
 	var type_hint = params.get("type_hint", "")
@@ -33,6 +39,7 @@ func handle_exists(params: Dictionary) -> Dictionary:
 
 func handle_get_preview(params: Dictionary) -> Dictionary:
 	var path = params.get("path", "")
+	var async_mode = params.get("async", true)
 
 	if path.is_empty():
 		return {"error": "Resource path is required"}
@@ -47,9 +54,68 @@ func handle_get_preview(params: Dictionary) -> Dictionary:
 	if not previewer:
 		return {"error": "Could not access EditorResourcePreview"}
 
-	# Note: queue_resource_preview is asynchronous and requires callback handling
-	# which cannot be easily supported in a request-response model
-	return {"error": "Preview retrieval is not supported via MCP. Preview generation is asynchronous and requires editor UI. Use resource_exists to check if a resource is valid."}
+	var job_manager = _get_job_manager()
+	if not job_manager:
+		return {"error": "Job manager not available for async preview"}
+
+	# Create a job for tracking this preview generation
+	var job_id = job_manager.create_job("resource.get_preview", {"path": path})
+	job_manager.start_job(job_id)
+
+	# Queue the preview request with callback
+	previewer.queue_resource_preview(path, self, "_on_preview_generated", job_id)
+
+	return {"result": {
+		"job_id": job_id,
+		"status": "pending",
+		"message": "Preview generation started. Use task.get to check status."
+	}}
+
+
+func _on_preview_generated(path: String, preview: Texture2D, thumbnail_preview: Texture2D, userdata: Variant) -> void:
+	var job_id = userdata as String
+	var job_manager = _get_job_manager()
+	if not job_manager:
+		return
+
+	if preview == null:
+		job_manager.fail_job(job_id, "Failed to generate preview for: %s" % path)
+		return
+
+	# Convert preview to PNG and encode as base64
+	var image = preview.get_image()
+	if image == null:
+		job_manager.fail_job(job_id, "Failed to get image from preview texture")
+		return
+
+	var png_data = image.save_png_to_buffer()
+	var base64_data = Marshalls.raw_to_base64(png_data)
+
+	var result = {
+		"path": path,
+		"preview": {
+			"format": "png",
+			"encoding": "base64",
+			"data": base64_data,
+			"width": image.get_width(),
+			"height": image.get_height()
+		}
+	}
+
+	# Include thumbnail if available
+	if thumbnail_preview != null:
+		var thumb_image = thumbnail_preview.get_image()
+		if thumb_image != null:
+			var thumb_png = thumb_image.save_png_to_buffer()
+			result["thumbnail"] = {
+				"format": "png",
+				"encoding": "base64",
+				"data": Marshalls.raw_to_base64(thumb_png),
+				"width": thumb_image.get_width(),
+				"height": thumb_image.get_height()
+			}
+
+	job_manager.complete_job(job_id, result)
 
 func handle_check_invalidation(params: Dictionary) -> Dictionary:
 	var path = params.get("path", "")
