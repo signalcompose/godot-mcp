@@ -43,6 +43,8 @@ func start_job(job_id: String) -> void:
 	if _jobs.has(job_id):
 		_jobs[job_id].status = "running"
 		_jobs[job_id].updated_at = Time.get_ticks_msec()
+	else:
+		push_warning("[Godot MCP] start_job: job not found: %s" % job_id)
 
 
 func complete_job(job_id: String, result: Variant) -> void:
@@ -52,6 +54,8 @@ func complete_job(job_id: String, result: Variant) -> void:
 		_jobs[job_id].completed_at = Time.get_ticks_msec()
 		_jobs[job_id].updated_at = Time.get_ticks_msec()
 		job_completed.emit(job_id, result)
+	else:
+		push_warning("[Godot MCP] complete_job: job not found: %s" % job_id)
 
 
 func fail_job(job_id: String, error: String) -> void:
@@ -61,6 +65,8 @@ func fail_job(job_id: String, error: String) -> void:
 		_jobs[job_id].completed_at = Time.get_ticks_msec()
 		_jobs[job_id].updated_at = Time.get_ticks_msec()
 		job_failed.emit(job_id, error)
+	else:
+		push_warning("[Godot MCP] fail_job: job not found: %s" % job_id)
 
 
 func update_progress(job_id: String, progress: float, message: String = "") -> void:
@@ -69,6 +75,8 @@ func update_progress(job_id: String, progress: float, message: String = "") -> v
 		_jobs[job_id].progress_message = message
 		_jobs[job_id].updated_at = Time.get_ticks_msec()
 		job_progress.emit(job_id, progress, message)
+	else:
+		push_warning("[Godot MCP] update_progress: job not found: %s" % job_id)
 
 
 func get_job(job_id: String) -> Dictionary:
