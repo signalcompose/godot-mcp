@@ -88,6 +88,15 @@ This guide explains how to use Godot MCP tools effectively with Claude Code.
 | `get_debug_output` | Get console output | "Show debug output" |
 | `reload_scene` | Reload current scene | "Reload the scene" |
 
+### Task/Job Tools
+
+| Tool | Description | Example |
+|------|-------------|---------|
+| `job_list` | List async jobs | "Show all pending jobs" |
+| `job_get` | Get job status | "Check job status" |
+| `job_get_result` | Get completed job result | "Get the preview result" |
+| `job_cancel` | Cancel pending job | "Cancel the preview job" |
+
 ## Usage Examples
 
 ### Creating a New Enemy
@@ -124,6 +133,30 @@ This guide explains how to use Godot MCP tools effectively with Claude Code.
 "Add a take_damage function to player.gd with amount: int parameter"
 "Add signal died to player.gd"
 "Add @export var max_health: int = 100 to player.gd"
+```
+
+### Getting Resource Previews (Async)
+
+Preview generation is asynchronous. The flow is:
+
+```
+1. "Get preview for res://icon.svg"
+   → Returns job_id
+
+2. "Check job status for job_1234_1"
+   → Returns status: "running" or "completed"
+
+3. "Get result for job_1234_1"
+   → Returns base64-encoded PNG preview
+```
+
+Example conversation:
+```
+User: "Get a preview of the player sprite"
+Claude: Calls get_resource_preview, receives job_id: "job_1234_1"
+Claude: "Preview generation started (job_1234_1). Let me check if it's ready..."
+Claude: Calls job_get to check status
+Claude: "Preview is ready. Here's the result:" [displays preview info]
 ```
 
 ## Slash Commands

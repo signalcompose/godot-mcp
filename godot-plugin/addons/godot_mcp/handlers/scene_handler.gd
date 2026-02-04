@@ -7,38 +7,31 @@ func handle_list(params: Dictionary) -> Dictionary:
 	if not filter_path.begins_with("res://"):
 		filter_path = "res://" + filter_path
 
-	var scenes = []
-	var dir = DirAccess.open(filter_path)
-	if not dir:
+	if not DirAccess.dir_exists_absolute(filter_path):
 		return {"error": "Failed to open directory: %s" % filter_path}
 
-	_scan_scenes(dir, filter_path.trim_prefix("res://"), scenes)
+	var scenes = []
+	_scan_scenes(filter_path.trim_prefix("res://"), scenes)
 
 	return {"result": {"scenes": scenes}}
 
-func _scan_scenes(dir: DirAccess, path: String, scenes: Array) -> void:
-	dir.list_dir_begin()
-	var file_name = dir.get_next()
+func _scan_scenes(base_path: String, scenes: Array) -> void:
+	var full_path = "res://" + base_path
 
-	while file_name != "":
+	# Scan files in current directory
+	var files = DirAccess.get_files_at(full_path)
+	for file_name in files:
 		if file_name.begins_with("."):
-			file_name = dir.get_next()
 			continue
+		if file_name.ends_with(".tscn") or file_name.ends_with(".scn"):
+			scenes.append(full_path + file_name)
 
-		if dir.current_is_dir():
-			var subdir_path = "res://" + path + file_name
-			var subdir = DirAccess.open(subdir_path)
-			if subdir:
-				_scan_scenes(subdir, path + file_name + "/", scenes)
-			else:
-				push_warning("[Godot MCP] Could not open directory: %s" % subdir_path)
-		else:
-			if file_name.ends_with(".tscn") or file_name.ends_with(".scn"):
-				scenes.append("res://" + path + file_name)
-
-		file_name = dir.get_next()
-
-	dir.list_dir_end()
+	# Recursively scan subdirectories
+	var dirs = DirAccess.get_directories_at(full_path)
+	for dir_name in dirs:
+		if dir_name.begins_with("."):
+			continue
+		_scan_scenes(base_path + dir_name + "/", scenes)
 
 func handle_read(params: Dictionary) -> Dictionary:
 	var path = params.get("path", "")

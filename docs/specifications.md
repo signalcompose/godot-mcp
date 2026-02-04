@@ -58,6 +58,7 @@ Methods follow the pattern: `{category}.{action}`
 | `undoredo` | Undo/redo history management |
 | `filesystem` | File system operations and reimporting |
 | `resource` | Resource existence and preview checking |
+| `task` | Async job management (preview generation, etc.) |
 | `animation` | Animation playback control |
 | `audio` | Audio bus management |
 | `theme` | Editor theme information |
@@ -649,14 +650,44 @@ Check if a resource exists at the specified path.
 | `type_hint` | string | No | Optional type hint for the resource |
 
 #### `get_resource_preview`
-Attempt to get a resource preview.
+Get a resource preview image asynchronously.
 
-**NOTE**: This feature is currently unsupported. Preview generation in Godot requires asynchronous callback handling through `EditorResourcePreview.queue_resource_preview()`, which cannot be easily supported in a request-response model. This tool returns an error explaining the limitation. Use `resource_exists` to check if a resource is valid.
+**NOTE**: This operation is asynchronous. The tool returns a `job_id` that can be polled using `job_get` or `job_get_result` to retrieve the preview data once generation completes.
 
 **Parameters**:
 | Name | Type | Required | Description |
 |------|------|----------|-------------|
 | `path` | string | Yes | Resource path to get preview for |
+
+**Returns** (initial):
+```json
+{
+  "job_id": "job_1234_1",
+  "status": "pending",
+  "message": "Preview generation started. Use task.get to check status."
+}
+```
+
+**Returns** (after completion via `job_get_result`):
+```json
+{
+  "path": "res://icon.svg",
+  "preview": {
+    "format": "png",
+    "encoding": "base64",
+    "data": "iVBORw0KGgoAAAANSUhEUgAA...",
+    "width": 128,
+    "height": 128
+  },
+  "thumbnail": {
+    "format": "png",
+    "encoding": "base64",
+    "data": "...",
+    "width": 64,
+    "height": 64
+  }
+}
+```
 
 #### `check_resource_invalidation`
 Check if a resource preview needs to be regenerated.
@@ -929,3 +960,87 @@ Add a new input action to the project.
 |------|------|----------|-------------|
 | `action_name` | string | Yes | Name of the action |
 | `deadzone` | number | No | Deadzone (0-1, default: 0.5) |
+
+### Task/Job Tools
+
+Tools for managing asynchronous operations like preview generation.
+
+#### `job_list`
+List all async jobs currently tracked by Godot.
+
+**Parameters**: None
+
+**Returns**:
+```json
+{
+  "jobs": [
+    {
+      "id": "job_1234_1",
+      "status": "completed",
+      "method": "resource.get_preview",
+      "params": {"path": "res://icon.svg"},
+      "created_at": 1706745600000,
+      "updated_at": 1706745601000,
+      "completed_at": 1706745601000
+    }
+  ],
+  "count": 1
+}
+```
+
+#### `job_get`
+Get the status and details of an async job.
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `job_id` | string | Yes | The job ID returned from an async operation |
+
+**Returns**:
+```json
+{
+  "id": "job_1234_1",
+  "status": "running",
+  "method": "resource.get_preview",
+  "params": {"path": "res://icon.svg"},
+  "progress": 0.5,
+  "progress_message": "Generating preview..."
+}
+```
+
+**Job Status Values**:
+| Status | Description |
+|--------|-------------|
+| `pending` | Job created but not started |
+| `running` | Job is currently executing |
+| `completed` | Job finished successfully (result available) |
+| `failed` | Job failed (error message available) |
+| `cancelled` | Job was cancelled |
+
+#### `job_get_result`
+Get the result of a completed job.
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `job_id` | string | Yes | The job ID to get result for |
+
+**Returns**: The job's result data (varies by job type). Returns error if job is not completed.
+
+#### `job_cancel`
+Cancel a pending or running job.
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `job_id` | string | Yes | The job ID to cancel |
+
+**Returns**:
+```json
+{
+  "job_id": "job_1234_1",
+  "cancelled": true
+}
+```
+
+**Note**: Has no effect on already completed, failed, or cancelled jobs.

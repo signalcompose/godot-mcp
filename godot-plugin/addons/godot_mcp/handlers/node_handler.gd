@@ -1,12 +1,21 @@
 @tool
 extends Node
 
+func _get_plugin() -> EditorPlugin:
+	return Engine.get_meta("GodotMCPPlugin") if Engine.has_meta("GodotMCPPlugin") else null
+
 func _get_edited_scene_root() -> Node:
-	var plugin = Engine.get_meta("GodotMCPPlugin") if Engine.has_meta("GodotMCPPlugin") else null
+	var plugin = _get_plugin()
 	if not plugin:
 		return null
 	var editor_interface = plugin.get_editor_interface()
 	return editor_interface.get_edited_scene_root()
+
+func _get_undo_redo() -> EditorUndoRedoManager:
+	var plugin = _get_plugin()
+	if not plugin:
+		return null
+	return plugin.get_undo_redo()
 
 func _find_node_by_path(root: Node, path: String) -> Node:
 	if path == "." or path == root.name:
@@ -48,9 +57,18 @@ func handle_add(params: Dictionary) -> Dictionary:
 		value = _deserialize_value(value)
 		new_node.set(prop_name, value)
 
-	# Add to parent
-	parent.add_child(new_node)
-	new_node.owner = root
+	# Add to parent with undo/redo support
+	var undo_redo = _get_undo_redo()
+	if undo_redo:
+		undo_redo.create_action("Add Node: %s" % node_name)
+		undo_redo.add_do_method(parent.add_child.bind(new_node))
+		undo_redo.add_do_method(new_node.set.bind("owner", root))
+		undo_redo.add_do_reference(new_node)
+		undo_redo.add_undo_method(parent.remove_child.bind(new_node))
+		undo_redo.commit_action()
+	else:
+		parent.add_child(new_node)
+		new_node.owner = root
 
 	return {"result": {
 		"node_path": str(new_node.get_path()),
@@ -73,16 +91,30 @@ func handle_modify(params: Dictionary) -> Dictionary:
 	if not node:
 		return {"error": "Node not found: %s" % node_path}
 
-	# Validate and set properties
+	# Validate properties first
 	var valid_props = _get_property_names(node)
-	var modified_props = []
 	for prop_name in properties.keys():
 		if not prop_name in valid_props:
 			return {"error": "Property '%s' does not exist on node type %s" % [prop_name, node.get_class()]}
-		var value = properties[prop_name]
-		value = _deserialize_value(value)
-		node.set(prop_name, value)
-		modified_props.append(prop_name)
+
+	# Set properties with undo/redo support
+	var undo_redo = _get_undo_redo()
+	var modified_props = []
+
+	if undo_redo:
+		undo_redo.create_action("Modify Node: %s" % node.name)
+		for prop_name in properties.keys():
+			var old_value = node.get(prop_name)
+			var new_value = _deserialize_value(properties[prop_name])
+			undo_redo.add_do_property(node, prop_name, new_value)
+			undo_redo.add_undo_property(node, prop_name, old_value)
+			modified_props.append(prop_name)
+		undo_redo.commit_action()
+	else:
+		for prop_name in properties.keys():
+			var value = _deserialize_value(properties[prop_name])
+			node.set(prop_name, value)
+			modified_props.append(prop_name)
 
 	return {"result": {
 		"node_path": str(node.get_path()),
@@ -107,7 +139,21 @@ func handle_delete(params: Dictionary) -> Dictionary:
 		return {"error": "Node not found: %s" % node_path}
 
 	var deleted_name = node.name
-	node.queue_free()
+	var parent = node.get_parent()
+	var node_index = node.get_index()
+
+	# Delete with undo/redo support
+	var undo_redo = _get_undo_redo()
+	if undo_redo:
+		undo_redo.create_action("Delete Node: %s" % deleted_name)
+		undo_redo.add_do_method(parent.remove_child.bind(node))
+		undo_redo.add_undo_method(parent.add_child.bind(node))
+		undo_redo.add_undo_method(parent.move_child.bind(node, node_index))
+		undo_redo.add_undo_method(node.set.bind("owner", root))
+		undo_redo.add_undo_reference(node)
+		undo_redo.commit_action()
+	else:
+		node.queue_free()
 
 	return {"result": {
 		"deleted_node": deleted_name,
@@ -180,7 +226,16 @@ func handle_rename(params: Dictionary) -> Dictionary:
 		return {"error": "Node not found: %s" % node_path}
 
 	var old_name = node.name
-	node.name = new_name
+
+	# Rename with undo/redo support
+	var undo_redo = _get_undo_redo()
+	if undo_redo:
+		undo_redo.create_action("Rename Node: %s → %s" % [old_name, new_name])
+		undo_redo.add_do_property(node, "name", new_name)
+		undo_redo.add_undo_property(node, "name", old_name)
+		undo_redo.commit_action()
+	else:
+		node.name = new_name
 
 	return {"result": {
 		"old_name": old_name,
@@ -213,11 +268,25 @@ func handle_reparent(params: Dictionary) -> Dictionary:
 	if node == root:
 		return {"error": "Cannot reparent the root node"}
 
-	# Reparent the node
 	var old_parent = node.get_parent()
-	old_parent.remove_child(node)
-	new_parent.add_child(node)
-	node.owner = root
+	var old_index = node.get_index()
+
+	# Reparent with undo/redo support
+	var undo_redo = _get_undo_redo()
+	if undo_redo:
+		undo_redo.create_action("Reparent Node: %s" % node.name)
+		undo_redo.add_do_method(old_parent.remove_child.bind(node))
+		undo_redo.add_do_method(new_parent.add_child.bind(node))
+		undo_redo.add_do_method(node.set.bind("owner", root))
+		undo_redo.add_undo_method(new_parent.remove_child.bind(node))
+		undo_redo.add_undo_method(old_parent.add_child.bind(node))
+		undo_redo.add_undo_method(old_parent.move_child.bind(node, old_index))
+		undo_redo.add_undo_method(node.set.bind("owner", root))
+		undo_redo.commit_action()
+	else:
+		old_parent.remove_child(node)
+		new_parent.add_child(node)
+		node.owner = root
 
 	return {"result": {
 		"node_name": node.name,
@@ -253,9 +322,19 @@ func handle_connect_signal(params: Dictionary) -> Dictionary:
 	if not source.has_signal(signal_name):
 		return {"error": "Signal not found on source node: %s" % signal_name}
 
-	var err = source.connect(signal_name, Callable(target, method_name))
-	if err != OK:
-		return {"error": "Failed to connect signal: %d" % err}
+	var callable = Callable(target, method_name)
+
+	# Connect signal with undo/redo support
+	var undo_redo = _get_undo_redo()
+	if undo_redo:
+		undo_redo.create_action("Connect Signal: %s" % signal_name)
+		undo_redo.add_do_method(source.connect.bind(signal_name, callable))
+		undo_redo.add_undo_method(source.disconnect.bind(signal_name, callable))
+		undo_redo.commit_action()
+	else:
+		var err = source.connect(signal_name, callable)
+		if err != OK:
+			return {"error": "Failed to connect signal: %d" % err}
 
 	return {"result": {
 		"source": str(source.get_path()),
@@ -292,7 +371,17 @@ func handle_attach_script(params: Dictionary) -> Dictionary:
 	if not script:
 		return {"error": "Failed to load script: %s" % script_path}
 
-	node.set_script(script)
+	var old_script = node.get_script()
+
+	# Attach script with undo/redo support
+	var undo_redo = _get_undo_redo()
+	if undo_redo:
+		undo_redo.create_action("Attach Script: %s" % script_path.get_file())
+		undo_redo.add_do_method(node.set_script.bind(script))
+		undo_redo.add_undo_method(node.set_script.bind(old_script))
+		undo_redo.commit_action()
+	else:
+		node.set_script(script)
 
 	return {"result": {
 		"node_path": str(node.get_path()),
@@ -366,12 +455,20 @@ func handle_instance(params: Dictionary) -> Dictionary:
 	if not instance_name.is_empty():
 		instance.name = instance_name
 
-	# Add to parent and set owner
-	parent.add_child(instance)
-	instance.owner = root
-
-	# Set owner for all children recursively
-	_set_owner_recursive(instance, root)
+	# Add to parent with undo/redo support
+	var undo_redo = _get_undo_redo()
+	if undo_redo:
+		undo_redo.create_action("Instance Scene: %s" % instance.name)
+		undo_redo.add_do_method(parent.add_child.bind(instance))
+		undo_redo.add_do_method(instance.set.bind("owner", root))
+		undo_redo.add_do_method(_set_owner_recursive.bind(instance, root))
+		undo_redo.add_do_reference(instance)
+		undo_redo.add_undo_method(parent.remove_child.bind(instance))
+		undo_redo.commit_action()
+	else:
+		parent.add_child(instance)
+		instance.owner = root
+		_set_owner_recursive(instance, root)
 
 	return {"result": {
 		"node_path": str(instance.get_path()),
@@ -411,13 +508,21 @@ func handle_duplicate(params: Dictionary) -> Dictionary:
 	if not new_name.is_empty():
 		duplicate.name = new_name
 
-	# Add to the same parent
+	# Add to the same parent with undo/redo support
 	var parent = node.get_parent()
-	parent.add_child(duplicate)
-	duplicate.owner = root
-
-	# Set owner for all children recursively
-	_set_owner_recursive(duplicate, root)
+	var undo_redo = _get_undo_redo()
+	if undo_redo:
+		undo_redo.create_action("Duplicate Node: %s" % node.name)
+		undo_redo.add_do_method(parent.add_child.bind(duplicate))
+		undo_redo.add_do_method(duplicate.set.bind("owner", root))
+		undo_redo.add_do_method(_set_owner_recursive.bind(duplicate, root))
+		undo_redo.add_do_reference(duplicate)
+		undo_redo.add_undo_method(parent.remove_child.bind(duplicate))
+		undo_redo.commit_action()
+	else:
+		parent.add_child(duplicate)
+		duplicate.owner = root
+		_set_owner_recursive(duplicate, root)
 
 	return {"result": {
 		"original_path": str(node.get_path()),
@@ -476,7 +581,15 @@ func handle_add_to_group(params: Dictionary) -> Dictionary:
 			"already_member": true
 		}}
 
-	node.add_to_group(group_name, persistent)
+	# Add to group with undo/redo support
+	var undo_redo = _get_undo_redo()
+	if undo_redo:
+		undo_redo.create_action("Add to Group: %s" % group_name)
+		undo_redo.add_do_method(node.add_to_group.bind(group_name, persistent))
+		undo_redo.add_undo_method(node.remove_from_group.bind(group_name))
+		undo_redo.commit_action()
+	else:
+		node.add_to_group(group_name, persistent)
 
 	return {"result": {
 		"node_path": str(node.get_path()),
@@ -510,7 +623,15 @@ func handle_remove_from_group(params: Dictionary) -> Dictionary:
 			"not_member": true
 		}}
 
-	node.remove_from_group(group_name)
+	# Remove from group with undo/redo support
+	var undo_redo = _get_undo_redo()
+	if undo_redo:
+		undo_redo.create_action("Remove from Group: %s" % group_name)
+		undo_redo.add_do_method(node.remove_from_group.bind(group_name))
+		undo_redo.add_undo_method(node.add_to_group.bind(group_name))
+		undo_redo.commit_action()
+	else:
+		node.remove_from_group(group_name)
 
 	return {"result": {
 		"node_path": str(node.get_path()),
@@ -579,7 +700,15 @@ func handle_reorder(params: Dictionary) -> Dictionary:
 	if new_index < 0 or new_index > max_index:
 		return {"error": "Invalid index: %d (valid range: 0-%d)" % [new_index, max_index]}
 
-	parent.move_child(node, new_index)
+	# Reorder with undo/redo support
+	var undo_redo = _get_undo_redo()
+	if undo_redo:
+		undo_redo.create_action("Reorder Node: %s" % node.name)
+		undo_redo.add_do_method(parent.move_child.bind(node, new_index))
+		undo_redo.add_undo_method(parent.move_child.bind(node, old_index))
+		undo_redo.commit_action()
+	else:
+		parent.move_child(node, new_index)
 
 	return {"result": {
 		"node_path": str(node.get_path()),

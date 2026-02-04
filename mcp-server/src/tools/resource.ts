@@ -28,14 +28,14 @@ export const resourceTools = {
   },
 
   /**
-   * Get resource preview
-   * NOTE: This feature is currently unsupported as preview generation requires asynchronous editor UI interaction.
+   * Get resource preview (async)
+   * Returns a job_id that can be polled for the preview result.
    */
   get_resource_preview: {
     description:
-      'Attempt to get a resource preview. NOTE: This feature is currently unsupported - returns an error explaining limitations.',
+      'Get a resource preview image. Returns a job_id for async tracking - use tasks/get to check status and retrieve the base64-encoded PNG preview.',
     parameters: z.object({
-      path: z.string().describe('Resource path to get preview for'),
+      path: z.string().describe('Resource path to get preview for (e.g., "res://icon.svg")'),
     }),
     execute: async (params: { path: string }) => {
       validateResourcePath(params.path);

@@ -156,3 +156,39 @@ If on protected branch, switch immediately:
 ```bash
 git checkout -b feature/<description>
 ```
+
+## MCP SDK Tasks API Monitoring
+
+**Important**: The MCP Tasks API implementation uses stable protocol types, but the SDK's experimental helpers may become stable over time.
+
+### Session Start Check
+
+At the start of each session involving MCP Tasks code, check the SDK status:
+
+1. **Check current SDK version**:
+   ```bash
+   cd mcp-server && npm list @modelcontextprotocol/sdk
+   ```
+
+2. **Check for experimental helpers stability**:
+   - Look for `server.experimental.tasks.*` in SDK source or documentation
+   - Check release notes: https://github.com/modelcontextprotocol/typescript-sdk/releases
+   - Search for `@experimental` annotations being removed
+
+3. **If SDK helpers become stable**:
+   - Consider migrating from manual handlers (`src/tasks/handlers.ts`) to SDK helpers
+   - Benefits: Less code to maintain, better integration with SDK features
+   - Update this section with migration notes
+
+### Current Implementation
+
+This project uses **stable protocol types** instead of experimental SDK helpers:
+
+| Component | Location | Description |
+|-----------|----------|-------------|
+| Protocol Types | `@modelcontextprotocol/sdk/types.js` | `ListTasksRequestSchema`, `GetTaskRequestSchema`, `CancelTaskRequestSchema` |
+| Task Store | `src/tasks/task-store.ts` | In-memory task state management |
+| Handlers | `src/tasks/handlers.ts` | Manual request handlers |
+| Godot Bridge | `job_manager.gd`, `task_handler.gd` | Godot-side job tracking |
+
+This approach ensures stability even if SDK experimental APIs change.

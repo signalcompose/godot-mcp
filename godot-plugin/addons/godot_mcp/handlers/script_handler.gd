@@ -7,44 +7,48 @@ func _get_editor_interface() -> EditorInterface:
 		return plugin.get_editor_interface()
 	return null
 
+func _get_editor_filesystem() -> EditorFileSystem:
+	var editor_interface = _get_editor_interface()
+	if not editor_interface:
+		return null
+	return editor_interface.get_resource_filesystem()
+
+func _update_script_file(path: String) -> void:
+	var filesystem = _get_editor_filesystem()
+	if filesystem:
+		filesystem.update_file(path)
+
 func handle_list(params: Dictionary) -> Dictionary:
 	var filter_path = params.get("path", "res://")
 
 	if not filter_path.begins_with("res://"):
 		filter_path = "res://" + filter_path
 
-	var scripts = []
-	var dir = DirAccess.open(filter_path)
-	if not dir:
+	if not DirAccess.dir_exists_absolute(filter_path):
 		return {"error": "Failed to open directory: %s" % filter_path}
 
-	_scan_scripts(dir, filter_path.trim_prefix("res://"), scripts)
+	var scripts = []
+	_scan_scripts(filter_path.trim_prefix("res://"), scripts)
 
 	return {"result": {"scripts": scripts}}
 
-func _scan_scripts(dir: DirAccess, path: String, scripts: Array) -> void:
-	dir.list_dir_begin()
-	var file_name = dir.get_next()
+func _scan_scripts(base_path: String, scripts: Array) -> void:
+	var full_path = "res://" + base_path
 
-	while file_name != "":
+	# Scan files in current directory
+	var files = DirAccess.get_files_at(full_path)
+	for file_name in files:
 		if file_name.begins_with("."):
-			file_name = dir.get_next()
 			continue
+		if file_name.ends_with(".gd"):
+			scripts.append(full_path + file_name)
 
-		if dir.current_is_dir():
-			var subdir_path = "res://" + path + file_name
-			var subdir = DirAccess.open(subdir_path)
-			if subdir:
-				_scan_scripts(subdir, path + file_name + "/", scripts)
-			else:
-				push_warning("[Godot MCP] Could not open directory: %s" % subdir_path)
-		else:
-			if file_name.ends_with(".gd"):
-				scripts.append("res://" + path + file_name)
-
-		file_name = dir.get_next()
-
-	dir.list_dir_end()
+	# Recursively scan subdirectories
+	var dirs = DirAccess.get_directories_at(full_path)
+	for dir_name in dirs:
+		if dir_name.begins_with("."):
+			continue
+		_scan_scripts(base_path + dir_name + "/", scripts)
 
 func handle_read(params: Dictionary) -> Dictionary:
 	var path = params.get("path", "")
@@ -171,6 +175,7 @@ func handle_create(params: Dictionary) -> Dictionary:
 
 	file.store_string(content)
 	file.close()
+	_update_script_file(path)
 
 	return {"result": {
 		"path": path,
@@ -197,6 +202,7 @@ func handle_modify(params: Dictionary) -> Dictionary:
 
 	file.store_string(content)
 	file.close()
+	_update_script_file(path)
 
 	return {"result": {"path": path, "success": true}}
 
@@ -271,6 +277,7 @@ func handle_add_function(params: Dictionary) -> Dictionary:
 
 	file.store_string(content)
 	file.close()
+	_update_script_file(path)
 
 	return {"result": {
 		"path": path,
@@ -349,6 +356,7 @@ func handle_add_signal(params: Dictionary) -> Dictionary:
 
 	file.store_string(content)
 	file.close()
+	_update_script_file(path)
 
 	return {"result": {
 		"path": path,
@@ -426,6 +434,7 @@ func handle_add_export(params: Dictionary) -> Dictionary:
 
 	file.store_string(content)
 	file.close()
+	_update_script_file(path)
 
 	return {"result": {
 		"path": path,
@@ -532,6 +541,7 @@ func handle_add_property(params: Dictionary) -> Dictionary:
 
 	file.store_string(content)
 	file.close()
+	_update_script_file(path)
 
 	return {"result": {
 		"path": path,

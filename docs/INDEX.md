@@ -7,11 +7,11 @@ This is the central index for all project documentation.
 | Document | Description | Last Updated |
 |----------|-------------|--------------|
 | [Requirements](requirements.md) | Functional and non-functional requirements | 2026-01-30 |
-| [Specifications](specifications.md) | System specifications and API reference | 2026-01-30 |
-| [Architecture](architecture.md) | System architecture and design decisions | 2026-01-30 |
+| [Specifications](specifications.md) | System specifications and API reference | 2026-02-04 |
+| [Architecture](architecture.md) | System architecture and design decisions | 2026-02-04 |
 | [Development Guide](development-guide.md) | Development workflow and conventions | 2026-01-30 |
-| [User Guide](user-guide.md) | End-user guide with examples | 2026-01-30 |
-| [ユーザーガイド](user-guide.ja.md) | 日本語ユーザーガイド | 2026-01-30 |
+| [User Guide](user-guide.md) | End-user guide with examples | 2026-02-04 |
+| [ユーザーガイド](user-guide.ja.md) | 日本語ユーザーガイド | 2026-02-04 |
 
 ## Supporting Documents
 
