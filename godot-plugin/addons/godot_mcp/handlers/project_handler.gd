@@ -36,6 +36,9 @@ func handle_list_resources(params: Dictionary) -> Dictionary:
 	if not filter_path.begins_with("res://"):
 		filter_path = "res://" + filter_path
 
+	if not DirAccess.dir_exists_absolute(filter_path):
+		return {"error": "Failed to open directory: %s" % filter_path}
+
 	var resources = {
 		"scenes": [],
 		"scripts": [],
@@ -45,55 +48,45 @@ func handle_list_resources(params: Dictionary) -> Dictionary:
 		"other": []
 	}
 
-	var dir = DirAccess.open(filter_path)
-	if not dir:
-		return {"error": "Failed to open directory: %s" % filter_path}
-
-	_scan_resources(dir, filter_path.trim_prefix("res://"), resources, filter_type)
+	_scan_resources(filter_path.trim_prefix("res://"), resources, filter_type)
 
 	return {"result": resources}
 
-func _scan_resources(dir: DirAccess, path: String, resources: Dictionary, filter_type: String) -> void:
-	dir.list_dir_begin()
-	var file_name = dir.get_next()
+func _scan_resources(base_path: String, resources: Dictionary, filter_type: String) -> void:
+	var full_path = "res://" + base_path
 
-	while file_name != "":
+	# Scan files in current directory
+	var files = DirAccess.get_files_at(full_path)
+	for file_name in files:
 		if file_name.begins_with("."):
-			file_name = dir.get_next()
 			continue
 
-		if dir.current_is_dir():
-			var subdir_path = "res://" + path + file_name
-			var subdir = DirAccess.open(subdir_path)
-			if subdir:
-				_scan_resources(subdir, path + file_name + "/", resources, filter_type)
-			else:
-				push_warning("[Godot MCP] Could not open directory: %s" % subdir_path)
+		var file_path = full_path + file_name
+		var ext = file_name.get_extension().to_lower()
+
+		if not filter_type.is_empty() and ext != filter_type:
+			continue
+
+		# Categorize by extension
+		if ext == "tscn" or ext == "scn":
+			resources["scenes"].append(file_path)
+		elif ext == "gd" or ext == "cs":
+			resources["scripts"].append(file_path)
+		elif ext in ["png", "jpg", "jpeg", "webp", "svg"]:
+			resources["textures"].append(file_path)
+		elif ext in ["wav", "ogg", "mp3"]:
+			resources["audio"].append(file_path)
+		elif ext in ["tres", "res"]:
+			resources["resources"].append(file_path)
 		else:
-			var file_path = "res://" + path + file_name
-			var ext = file_name.get_extension().to_lower()
+			resources["other"].append(file_path)
 
-			if not filter_type.is_empty() and ext != filter_type:
-				file_name = dir.get_next()
-				continue
-
-			# Categorize by extension
-			if ext == "tscn" or ext == "scn":
-				resources["scenes"].append(file_path)
-			elif ext == "gd" or ext == "cs":
-				resources["scripts"].append(file_path)
-			elif ext in ["png", "jpg", "jpeg", "webp", "svg"]:
-				resources["textures"].append(file_path)
-			elif ext in ["wav", "ogg", "mp3"]:
-				resources["audio"].append(file_path)
-			elif ext in ["tres", "res"]:
-				resources["resources"].append(file_path)
-			else:
-				resources["other"].append(file_path)
-
-		file_name = dir.get_next()
-
-	dir.list_dir_end()
+	# Recursively scan subdirectories
+	var dirs = DirAccess.get_directories_at(full_path)
+	for dir_name in dirs:
+		if dir_name.begins_with("."):
+			continue
+		_scan_resources(base_path + dir_name + "/", resources, filter_type)
 
 func handle_get_settings(params: Dictionary) -> Dictionary:
 	var category = params.get("category", "")
