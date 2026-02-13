@@ -71,7 +71,16 @@ Connect Claude Code to Godot 4.6+ game engine via Model Context Protocol (MCP).
 /plugin install godot-mcp@signalcompose
 ```
 
-After installing, use the setup command to install the Godot plugin:
+After installing the plugin, the MCP server will be built automatically during installation.
+
+If you need to rebuild manually:
+
+```bash
+cd ~/.claude/plugins/marketplaces/godot-mcp/mcp-server
+npm run build
+```
+
+Then use the setup command to install the Godot plugin:
 
 ```
 /godot-mcp:setup
@@ -85,12 +94,31 @@ This will copy the Godot Editor plugin to your project's `addons/` folder.
 
 #### MCP Server
 
-```bash
-# Install globally
-npm install -g @signalcompose/godot-mcp
+Clone the repository and build the server:
 
-# Or use npx (no installation required)
-npx @signalcompose/godot-mcp
+```bash
+# Clone the repository
+git clone https://github.com/signalcompose/godot-mcp.git
+cd godot-mcp/plugins/godot-mcp/mcp-server
+
+# Install dependencies and build
+npm install
+npm run build
+```
+
+Configure Claude Code to use the local build by adding to your MCP settings:
+
+```json
+{
+  "godot-mcp": {
+    "type": "stdio",
+    "command": "node",
+    "args": ["/path/to/godot-mcp/plugins/godot-mcp/mcp-server/dist/index.js"],
+    "env": {
+      "GODOT_MCP_PORT": "6505"
+    }
+  }
+}
 ```
 
 #### Godot Plugin
@@ -104,17 +132,7 @@ If you have the Claude Code plugin installed, run:
 /godot-mcp:setup
 ```
 
-**Option B: From npm package**
-
-After installing `@signalcompose/godot-mcp`, copy the plugin from:
-```bash
-# Find the package location
-npm root -g
-# Copy from: <npm_root>/@signalcompose/godot-mcp/godot-plugin/addons/godot_mcp/
-# To: <your_godot_project>/addons/godot_mcp/
-```
-
-**Option C: From GitHub**
+**Option B: From GitHub**
 
 Download the `godot-plugin/addons/godot_mcp/` folder from [the repository](https://github.com/signalcompose/godot-mcp) and copy it to your Godot project's `addons/` folder.
 
@@ -134,20 +152,22 @@ Download the `godot-plugin/addons/godot_mcp/` folder from [the repository](https
 
 ### Claude Code Settings
 
-Add to your MCP settings (`.mcp.json` or Claude Code settings):
+The plugin's `.mcp.json` is pre-configured to use the local build:
 
 ```json
 {
   "godot-mcp": {
     "type": "stdio",
-    "command": "npx",
-    "args": ["-y", "@signalcompose/godot-mcp"],
+    "command": "node",
+    "args": ["mcp-server/dist/index.js"],
     "env": {
       "GODOT_MCP_PORT": "6505"
     }
   }
 }
 ```
+
+> **Note**: The plugin uses a local build with automatic compilation via the `prepare` script. No npm publication required.
 
 ## Usage
 
@@ -200,7 +220,7 @@ Add to your MCP settings (`.mcp.json` or Claude Code settings):
 ### Building the MCP Server
 
 ```bash
-cd mcp-server
+cd plugins/godot-mcp/mcp-server
 npm install
 npm run build
 ```
@@ -220,15 +240,15 @@ godot-mcp/
 │   ├── .claude-plugin/       # Plugin manifest
 │   ├── .mcp.json             # MCP server configuration
 │   ├── commands/             # Slash commands
-│   └── skills/               # Skills
-├── mcp-server/               # TypeScript MCP Server
-│   ├── src/
-│   │   ├── index.ts          # Entry point
-│   │   ├── godot-client.ts   # WebSocket client
-│   │   ├── types.ts          # Type definitions
-│   │   └── tools/            # Tool implementations
-│   ├── package.json
-│   └── tsconfig.json
+│   ├── skills/               # Skills
+│   └── mcp-server/           # TypeScript MCP Server
+│       ├── src/
+│       │   ├── index.ts      # Entry point
+│       │   ├── godot-client.ts # WebSocket client
+│       │   ├── types.ts      # Type definitions
+│       │   └── tools/        # Tool implementations
+│       ├── package.json
+│       └── tsconfig.json
 ├── godot-plugin/             # Godot Editor Plugin
 │   └── addons/godot_mcp/
 │       ├── plugin.cfg

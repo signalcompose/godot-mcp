@@ -18,6 +18,7 @@ var _cleanup_timer: Timer = null
 func _ready() -> void:
 	# Setup cleanup timer
 	_cleanup_timer = Timer.new()
+	_cleanup_timer.name = "CleanupTimer"
 	_cleanup_timer.wait_time = 60.0  # Check every minute
 	_cleanup_timer.autostart = true
 	_cleanup_timer.timeout.connect(_cleanup_old_jobs)

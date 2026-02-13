@@ -33,7 +33,7 @@ This project follows three core principles:
 ### MCP Server Setup
 
 ```bash
-cd mcp-server
+cd plugins/godot-mcp/mcp-server
 npm install
 npm run build
 ```

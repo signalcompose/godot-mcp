@@ -79,7 +79,7 @@ cd /path/to/godot-mcp
 ### 1. MCP Server のビルド
 
 ```bash
-cd mcp-server
+cd plugins/godot-mcp/mcp-server
 npm install
 npm run build
 ```
