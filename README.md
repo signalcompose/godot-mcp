@@ -79,6 +79,8 @@ After installing, use the setup command to install the Godot plugin:
 
 This will copy the Godot Editor plugin to your project's `addons/` folder.
 
+> **📖 New to Godot MCP?** Check out the [Getting Started Guide](docs/getting-started.md) ([日本語](docs/getting-started.ja.md)) for a complete step-by-step walkthrough.
+
 ### Manual Installation
 
 #### MCP Server
@@ -149,7 +151,8 @@ Add to your MCP settings (`.mcp.json` or Claude Code settings):
 
 ## Usage
 
-> **Detailed Guide**: See [User Guide](docs/user-guide.md) | [ユーザーガイド (日本語)](docs/user-guide.ja.md)
+> **Getting Started**: [Setup Guide](docs/getting-started.md) | [セットアップガイド](docs/getting-started.ja.md)
+> **Detailed Guide**: [User Guide](docs/user-guide.md) | [ユーザーガイド](docs/user-guide.ja.md)
 
 ### Slash Commands
 
