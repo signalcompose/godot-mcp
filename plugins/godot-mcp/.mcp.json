@@ -1,8 +1,8 @@
 {
   "godot-mcp": {
     "type": "stdio",
-    "command": "node",
-    "args": ["mcp-server/dist/index.js"],
+    "command": "bash",
+    "args": ["start-server.sh"],
     "env": {
       "GODOT_MCP_PORT": "6505"
     }

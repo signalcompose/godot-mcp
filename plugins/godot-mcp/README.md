@@ -28,7 +28,7 @@ Connect Claude Code to Godot 4.6+ game engine via Model Context Protocol (MCP).
 /plugin install godot-mcp@signalcompose
 ```
 
-The MCP server will be built automatically during installation.
+**Automatic Build**: The MCP server is built automatically on first startup using your local Node.js environment. This ensures compatibility with your Node.js version.
 
 ### 2. Install Godot Plugin
 
