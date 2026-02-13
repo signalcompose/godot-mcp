@@ -14,9 +14,11 @@
 
 ## 前提条件
 
+⚠️ **重要**: Godot 4.6+が必須です。Godot 4.5以前ではプラグインの起動時にクラッシュします。
+
 開始する前に、以下がインストールされていることを確認してください:
 
-- **Godot 4.4+** - [godotengine.org からダウンロード](https://godotengine.org/download/)
+- **Godot 4.6+** (必須) - [godotengine.org からダウンロード](https://godotengine.org/download/)
 - **Node.js 20+** - MCPサーバーに必要
 - **Claude Code** - MCP対応版
 
@@ -24,7 +26,7 @@
 
 ```bash
 # Godotのバージョン確認（Godot Editor → ヘルプ → Godotについて）
-# 4.4.0以上である必要があります
+# 4.6.0以上である必要があります
 
 # Node.jsのバージョン確認
 node --version  # v20.0.0以上である必要があります
@@ -35,7 +37,7 @@ node --version  # v20.0.0以上である必要があります
 1. **Godot Editorを起動**
 
 2. **新規プロジェクトを作成**:
-   - プロジェクトマネージャーで **「新規プロジェクト」** をクリック
+   - プロジェクトマネージャーで **「+ 作成」** ボタンをクリック
    - **プロジェクト名**: 例: `MyGame`
    - **プロジェクトパス**: 任意の場所を選択（例: `~/GodotProjects/MyGame`）
    - **レンダラー**: Compatibility（テスト用に推奨）
@@ -59,62 +61,51 @@ claude
 
 > **注意**: Claude Codeデスクトップアプリを使用している場合は、アプリのファイルメニューからプロジェクトフォルダを開いてください。
 
-## ステップ3: Godot MCPプラグインをインストール
+### （オプション）プロジェクト設定の初期化
 
-### 方法A: Claude Codeプラグインを使用（推奨）
-
-Claude Codeで以下を実行:
+新規プロジェクトでClaude Codeを初めて使用する場合、以下を実行することを推奨します:
 
 ```
-/plugin install godot-mcp@signalcompose
-```
-
-プラグインを読み込むため、Claude Codeを再起動します。
-
-再起動後、セットアップコマンドを実行:
-
-```
-/godot-mcp:setup
+/init
 ```
 
 これにより:
-- Godotプロジェクトが自動的に検出されます
-- Godot Editorプラグインが `addons/godot_mcp/` にコピーされます
-- インストールが確認されます
+- `.claude/` ディレクトリが作成されます
+- プロジェクト固有の設定を管理できるようになります
+- CLAUDE.md（プロジェクト指示ファイル）を作成できます（オプション）
 
-### 方法B: 手動インストール
+> **注意**: `/init` はスキップ可能ですが、プロジェクト管理のベストプラクティスとして推奨されます。
 
-手動インストールを希望する場合:
+## ステップ3: Godot MCPプラグインをインストール
 
-1. **MCPサーバーをグローバルにインストール**:
-   ```bash
-   npm install -g @signalcompose/godot-mcp
+1. **マーケットプレイスを登録:**
+   ```
+   /plugin marketplace add signalcompose/godot-mcp
    ```
 
-2. **Godotプラグインをコピー**:
-   ```bash
-   # npmグローバルパッケージの場所を確認
-   npm root -g
-
-   # プラグインをコピー（npm rootのパスに応じて調整）
-   cp -r /path/to/npm/global/@signalcompose/godot-mcp/godot-plugin/addons/godot_mcp \
-         ~/GodotProjects/MyGame/addons/
+2. **プラグインをインストール:**
+   ```
+   /plugin install godot-mcp
    ```
 
-3. **Claude CodeでMCPを設定**:
-   `.mcp.json` またはClaude Code設定に追加:
-   ```json
-   {
-     "godot-mcp": {
-       "type": "stdio",
-       "command": "npx",
-       "args": ["-y", "@signalcompose/godot-mcp"],
-       "env": {
-         "GODOT_MCP_PORT": "6505"
-       }
-     }
-   }
+   インストールスコープを選択します：
+   - **Install for you (user scope)** - 自分用にインストール（推奨）
+   - **Install for all collaborators on this repository (project scope)** - このリポジトリの全コラボレーター用
+   - **Install for you, in this repo only (local scope)** - このリポジトリのみ
+
+   > **推奨**: 個人での使用の場合は「Install for you (user scope)」を選択してください。
+
+3. **プラグインを読み込むため、Claude Codeを再起動します。**
+
+4. **セットアップコマンドを実行:**
    ```
+   /godot-mcp:setup
+   ```
+
+   これにより:
+   - Godotプロジェクトが自動的に検出されます
+   - Godot Editorプラグインが `addons/godot_mcp/` にコピーされます
+   - インストールが確認されます
 
 ## ステップ4: Godot Editorでプラグインを有効化
 
@@ -145,7 +136,7 @@ Claude Codeで接続状態を確認:
 **期待される出力:**
 ```
 ✅ 接続中
-- Godotバージョン: 4.4.0
+- Godotバージョン: 4.6.0
 - プロジェクト: MyGame
 - 利用可能なツール: 90+
 ```
@@ -253,6 +244,25 @@ CharacterBody2Dを拡張するプレイヤー移動スクリプトを作成し�
    - Godotでプラグインを再度有効化
    - 再度接続を試す
 
+### Godotがクラッシュする
+
+**症状**: Godot Editorを起動すると、プラグイン読み込み時にクラッシュする
+
+```
+ERROR: Parse Error: Too few arguments for "add_undo_method()" call
+```
+
+**原因**: Godot 4.5以前を使用している
+
+**解決方法**:
+1. Godotを4.6+にアップグレード:
+   - [godotengine.org](https://godotengine.org/download/)から最新版をダウンロード
+
+2. バージョン確認:
+   ```bash
+   godot --version  # 4.6.0以上であることを確認
+   ```
+
 ### ツールが機能しない
 
 **症状**: コマンドが失敗するかタイムアウトする
@@ -265,7 +275,7 @@ CharacterBody2Dを拡張するプレイヤー移動スクリプトを作成し�
 
 2. Godotの出力パネルでエラーメッセージを確認
 
-3. Godotのバージョンが4.4.0以上であることを確認
+3. Godotのバージョンが4.6.0以上であることを確認
 
 ## ヘルプの入手
 
