@@ -61,10 +61,10 @@ func handle_add(params: Dictionary) -> Dictionary:
 	var undo_redo = _get_undo_redo()
 	if undo_redo:
 		undo_redo.create_action("Add Node: %s" % node_name)
-		undo_redo.add_do_method(parent.add_child.bind(new_node))
-		undo_redo.add_do_method(new_node.set.bind("owner", root))
+		undo_redo.add_do_method(parent, "add_child", new_node)
+		undo_redo.add_do_method(new_node, "set", "owner", root)
 		undo_redo.add_do_reference(new_node)
-		undo_redo.add_undo_method(parent.remove_child.bind(new_node))
+		undo_redo.add_undo_method(parent, "remove_child", new_node)
 		undo_redo.commit_action()
 	else:
 		parent.add_child(new_node)
@@ -146,10 +146,10 @@ func handle_delete(params: Dictionary) -> Dictionary:
 	var undo_redo = _get_undo_redo()
 	if undo_redo:
 		undo_redo.create_action("Delete Node: %s" % deleted_name)
-		undo_redo.add_do_method(parent.remove_child.bind(node))
-		undo_redo.add_undo_method(parent.add_child.bind(node))
-		undo_redo.add_undo_method(parent.move_child.bind(node, node_index))
-		undo_redo.add_undo_method(node.set.bind("owner", root))
+		undo_redo.add_do_method(parent, "remove_child", node)
+		undo_redo.add_undo_method(parent, "add_child", node)
+		undo_redo.add_undo_method(parent, "move_child", node, node_index)
+		undo_redo.add_undo_method(node, "set", "owner", root)
 		undo_redo.add_undo_reference(node)
 		undo_redo.commit_action()
 	else:
@@ -275,13 +275,13 @@ func handle_reparent(params: Dictionary) -> Dictionary:
 	var undo_redo = _get_undo_redo()
 	if undo_redo:
 		undo_redo.create_action("Reparent Node: %s" % node.name)
-		undo_redo.add_do_method(old_parent.remove_child.bind(node))
-		undo_redo.add_do_method(new_parent.add_child.bind(node))
-		undo_redo.add_do_method(node.set.bind("owner", root))
-		undo_redo.add_undo_method(new_parent.remove_child.bind(node))
-		undo_redo.add_undo_method(old_parent.add_child.bind(node))
-		undo_redo.add_undo_method(old_parent.move_child.bind(node, old_index))
-		undo_redo.add_undo_method(node.set.bind("owner", root))
+		undo_redo.add_do_method(old_parent, "remove_child", node)
+		undo_redo.add_do_method(new_parent, "add_child", node)
+		undo_redo.add_do_method(node, "set", "owner", root)
+		undo_redo.add_undo_method(new_parent, "remove_child", node)
+		undo_redo.add_undo_method(old_parent, "add_child", node)
+		undo_redo.add_undo_method(old_parent, "move_child", node, old_index)
+		undo_redo.add_undo_method(node, "set", "owner", root)
 		undo_redo.commit_action()
 	else:
 		old_parent.remove_child(node)
@@ -328,8 +328,8 @@ func handle_connect_signal(params: Dictionary) -> Dictionary:
 	var undo_redo = _get_undo_redo()
 	if undo_redo:
 		undo_redo.create_action("Connect Signal: %s" % signal_name)
-		undo_redo.add_do_method(source.connect.bind(signal_name, callable))
-		undo_redo.add_undo_method(source.disconnect.bind(signal_name, callable))
+		undo_redo.add_do_method(source, "connect", signal_name, callable)
+		undo_redo.add_undo_method(source, "disconnect", signal_name, callable)
 		undo_redo.commit_action()
 	else:
 		var err = source.connect(signal_name, callable)
@@ -377,8 +377,8 @@ func handle_attach_script(params: Dictionary) -> Dictionary:
 	var undo_redo = _get_undo_redo()
 	if undo_redo:
 		undo_redo.create_action("Attach Script: %s" % script_path.get_file())
-		undo_redo.add_do_method(node.set_script.bind(script))
-		undo_redo.add_undo_method(node.set_script.bind(old_script))
+		undo_redo.add_do_method(node, "set_script", script)
+		undo_redo.add_undo_method(node, "set_script", old_script)
 		undo_redo.commit_action()
 	else:
 		node.set_script(script)
@@ -459,11 +459,11 @@ func handle_instance(params: Dictionary) -> Dictionary:
 	var undo_redo = _get_undo_redo()
 	if undo_redo:
 		undo_redo.create_action("Instance Scene: %s" % instance.name)
-		undo_redo.add_do_method(parent.add_child.bind(instance))
-		undo_redo.add_do_method(instance.set.bind("owner", root))
-		undo_redo.add_do_method(_set_owner_recursive.bind(instance, root))
+		undo_redo.add_do_method(parent, "add_child", instance)
+		undo_redo.add_do_method(instance, "set", "owner", root)
+		undo_redo.add_do_method(self, "_set_owner_recursive", instance, root)
 		undo_redo.add_do_reference(instance)
-		undo_redo.add_undo_method(parent.remove_child.bind(instance))
+		undo_redo.add_undo_method(parent, "remove_child", instance)
 		undo_redo.commit_action()
 	else:
 		parent.add_child(instance)
@@ -513,11 +513,11 @@ func handle_duplicate(params: Dictionary) -> Dictionary:
 	var undo_redo = _get_undo_redo()
 	if undo_redo:
 		undo_redo.create_action("Duplicate Node: %s" % node.name)
-		undo_redo.add_do_method(parent.add_child.bind(duplicate))
-		undo_redo.add_do_method(duplicate.set.bind("owner", root))
-		undo_redo.add_do_method(_set_owner_recursive.bind(duplicate, root))
+		undo_redo.add_do_method(parent, "add_child", duplicate)
+		undo_redo.add_do_method(duplicate, "set", "owner", root)
+		undo_redo.add_do_method(self, "_set_owner_recursive", duplicate, root)
 		undo_redo.add_do_reference(duplicate)
-		undo_redo.add_undo_method(parent.remove_child.bind(duplicate))
+		undo_redo.add_undo_method(parent, "remove_child", duplicate)
 		undo_redo.commit_action()
 	else:
 		parent.add_child(duplicate)
@@ -585,8 +585,8 @@ func handle_add_to_group(params: Dictionary) -> Dictionary:
 	var undo_redo = _get_undo_redo()
 	if undo_redo:
 		undo_redo.create_action("Add to Group: %s" % group_name)
-		undo_redo.add_do_method(node.add_to_group.bind(group_name, persistent))
-		undo_redo.add_undo_method(node.remove_from_group.bind(group_name))
+		undo_redo.add_do_method(node, "add_to_group", group_name, persistent)
+		undo_redo.add_undo_method(node, "remove_from_group", group_name)
 		undo_redo.commit_action()
 	else:
 		node.add_to_group(group_name, persistent)
@@ -627,8 +627,8 @@ func handle_remove_from_group(params: Dictionary) -> Dictionary:
 	var undo_redo = _get_undo_redo()
 	if undo_redo:
 		undo_redo.create_action("Remove from Group: %s" % group_name)
-		undo_redo.add_do_method(node.remove_from_group.bind(group_name))
-		undo_redo.add_undo_method(node.add_to_group.bind(group_name))
+		undo_redo.add_do_method(node, "remove_from_group", group_name)
+		undo_redo.add_undo_method(node, "add_to_group", group_name)
 		undo_redo.commit_action()
 	else:
 		node.remove_from_group(group_name)
@@ -704,8 +704,8 @@ func handle_reorder(params: Dictionary) -> Dictionary:
 	var undo_redo = _get_undo_redo()
 	if undo_redo:
 		undo_redo.create_action("Reorder Node: %s" % node.name)
-		undo_redo.add_do_method(parent.move_child.bind(node, new_index))
-		undo_redo.add_undo_method(parent.move_child.bind(node, old_index))
+		undo_redo.add_do_method(parent, "move_child", node, new_index)
+		undo_redo.add_undo_method(parent, "move_child", node, old_index)
 		undo_redo.commit_action()
 	else:
 		parent.move_child(node, new_index)
