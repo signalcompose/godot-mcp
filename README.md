@@ -152,6 +152,7 @@ Add to your MCP settings (`.mcp.json` or Claude Code settings):
 ## Usage
 
 > **Getting Started**: [Setup Guide](docs/getting-started.md) | [セットアップガイド](docs/getting-started.ja.md)
+>
 > **Detailed Guide**: [User Guide](docs/user-guide.md) | [ユーザーガイド](docs/user-guide.ja.md)
 
 ### Slash Commands
