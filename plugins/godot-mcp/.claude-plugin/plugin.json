@@ -5,15 +5,5 @@
     "name": "Signal compose"
   },
   "repository": "https://github.com/signalcompose/godot-mcp",
-  "keywords": ["godot", "game-development", "mcp", "gdscript", "game-engine"],
-  "mcpServers": {
-    "godot-mcp": {
-      "type": "stdio",
-      "command": "node",
-      "args": ["mcp-server/dist/index.js"],
-      "env": {
-        "GODOT_MCP_PORT": "6505"
-      }
-    }
-  }
+  "keywords": ["godot", "game-development", "mcp", "gdscript", "game-engine"]
 }
