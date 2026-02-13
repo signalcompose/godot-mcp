@@ -1,6 +1,6 @@
 # Godot MCP Server
 
-Connect Claude Code to Godot 4.x game engine via Model Context Protocol (MCP).
+Connect Claude Code to Godot 4.6+ game engine via Model Context Protocol (MCP).
 
 ## Architecture
 
@@ -259,7 +259,10 @@ Run `/godot-mcp:debug` for detailed diagnostics.
 
 ## Requirements
 
-- Godot 4.4+
+- **Godot 4.6+** (Required)
+  - This plugin uses Godot 4.6 API
+  - Not compatible with Godot 4.5 or earlier due to breaking API changes
+  - See [Godot 4.6 API Changes](docs/godot-4.6-api-changes.md) for migration details
 - Node.js 20+
 - Claude Code with MCP support
 

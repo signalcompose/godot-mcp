@@ -1,6 +1,11 @@
 @tool
 extends Node
 
+## Animation handler for Godot MCP plugin
+##
+## Provides tools for controlling AnimationPlayer nodes in the editor.
+## Compatible with Godot 4.6+ API.
+
 func _get_edited_scene_root() -> Node:
 	var plugin = Engine.get_meta("GodotMCPPlugin") if Engine.has_meta("GodotMCPPlugin") else null
 	if not plugin:
@@ -29,6 +34,18 @@ func _get_animation_player(node_path: String) -> AnimationPlayer:
 
 	return null
 
+## Plays an animation on an AnimationPlayer node.
+##
+## Supports both forward and backward playback with custom speed.
+## In Godot 4.6+, play_backwards() only accepts 2 parameters (name, blend).
+## For backwards playback with custom speed, this handler uses play() with
+## negative speed and from_end=true parameter.
+##
+## @param params.node_path: Path to the AnimationPlayer node
+## @param params.animation_name: Name of the animation to play
+## @param params.backwards: Whether to play backwards (default: false)
+## @param params.custom_speed: Speed multiplier (default: 1.0)
+## @return Dictionary with result or error
 func handle_play(params: Dictionary) -> Dictionary:
 	var node_path = params.get("node_path", "")
 	var animation_name = params.get("animation_name", "")
@@ -49,7 +66,9 @@ func handle_play(params: Dictionary) -> Dictionary:
 		return {"error": "Animation not found: %s" % animation_name}
 
 	if backwards:
-		player.play_backwards(animation_name, -1, custom_speed)
+		# Godot 4.6: play_backwards() only accepts 2 parameters (name, blend)
+		# Use play() with negative speed and from_end=true for custom speed
+		player.play(animation_name, -1, custom_speed * -1.0, true)
 	else:
 		player.play(animation_name, -1, custom_speed)
 

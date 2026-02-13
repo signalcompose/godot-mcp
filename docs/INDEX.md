@@ -26,6 +26,7 @@ This is the central index for all project documentation.
 |----------|-------------|
 | [Onboarding](onboarding.md) | New contributor guide |
 | [Verification Guide](verification-guide.md) | Step-by-step testing guide for MCP Server |
+| [Godot 4.6 API Changes](godot-4.6-api-changes.md) | Migration guide for Godot 4.6 compatibility |
 | [research/](research/) | Technical research and investigations |
 
 ## Quick Links
