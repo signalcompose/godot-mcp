@@ -1,6 +1,6 @@
 # Godot MCP - Claude Code Plugin
 
-Connect Claude Code to Godot 4.x game engine via Model Context Protocol (MCP).
+Connect Claude Code to Godot 4.6+ game engine via Model Context Protocol (MCP).
 
 ## Features
 
