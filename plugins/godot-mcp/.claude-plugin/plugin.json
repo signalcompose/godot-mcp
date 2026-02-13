@@ -1,12 +1,19 @@
 {
   "name": "godot-mcp",
-  "version": "0.1.0",
   "description": "Connect Claude Code to Godot 4.x game engine via MCP. Create, edit, and run Godot projects with AI assistance.",
   "author": {
-    "name": "Signal Compose",
-    "email": "contact@signalcompose.com"
+    "name": "Signal compose"
   },
-  "homepage": "https://github.com/signalcompose/godot-mcp",
-  "license": "MIT",
-  "keywords": ["godot", "game-development", "mcp", "gdscript", "game-engine"]
+  "repository": "https://github.com/signalcompose/godot-mcp",
+  "keywords": ["godot", "game-development", "mcp", "gdscript", "game-engine"],
+  "mcpServers": {
+    "godot-mcp": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@signalcompose/godot-mcp"],
+      "env": {
+        "GODOT_MCP_PORT": "6505"
+      }
+    }
+  }
 }

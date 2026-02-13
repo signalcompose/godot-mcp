@@ -1,0 +1,21 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "godot-mcp",
+  "owner": {
+    "name": "Signal compose",
+    "email": "contact@signalcompose.com"
+  },
+  "plugins": [
+    {
+      "name": "godot-mcp",
+      "description": "Connect Claude Code to Godot 4.x game engine via MCP. Create, edit, and run Godot projects with AI assistance.",
+      "source": "./",
+      "category": "developer-tools",
+      "homepage": "https://github.com/signalcompose/godot-mcp",
+      "keywords": ["godot", "game-development", "mcp", "gdscript", "game-engine"],
+      "author": {
+        "name": "Signal compose"
+      }
+    }
+  ]
+}
