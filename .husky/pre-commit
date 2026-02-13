@@ -2,7 +2,7 @@
 set -e
 
 # Run lint-staged for mcp-server
-cd mcp-server
+cd plugins/godot-mcp/mcp-server
 
 # Run lint-staged
 npx lint-staged

@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ### MCP Server (TypeScript)
 ```bash
-cd mcp-server
+cd plugins/godot-mcp/mcp-server
 npm install          # Install dependencies
 npm run build        # Build TypeScript to dist/
 npm run dev          # Watch mode for development
@@ -22,7 +22,7 @@ npm start            # Run the built server
 
 This project has three main components that communicate via different protocols:
 
-### 1. MCP Server (`mcp-server/`)
+### 1. MCP Server (`plugins/godot-mcp/mcp-server/`)
 TypeScript server using `@modelcontextprotocol/sdk`. Entry point: `src/index.ts`
 - Communicates with Claude Code via **stdio** (MCP protocol)
 - Communicates with Godot via **WebSocket** (port 6505)
@@ -71,7 +71,7 @@ Method naming: `{category}.{action}` maps to `handlers/{category}_handler.gd::ha
 
 ## Key Files
 
-- `mcp-server/src/godot-client.ts` - WebSocket client, singleton pattern
+- `plugins/godot-mcp/mcp-server/src/godot-client.ts` - WebSocket client, singleton pattern
 - `godot-plugin/addons/godot_mcp/plugin.gd` - WebSocket server, request routing
 - `plugins/godot-mcp/.mcp.json` - MCP server configuration for distribution
 
@@ -96,7 +96,7 @@ Write tests before implementation:
 2. Write minimal code to pass
 3. Refactor
 
-Test location: `mcp-server/tests/`
+Test location: `plugins/godot-mcp/mcp-server/tests/`
 
 ### DRY (Don't Repeat Yourself)
 
@@ -167,7 +167,7 @@ At the start of each session involving MCP Tasks code, check the SDK status:
 
 1. **Check current SDK version**:
    ```bash
-   cd mcp-server && npm list @modelcontextprotocol/sdk
+   cd plugins/godot-mcp/mcp-server && npm list @modelcontextprotocol/sdk
    ```
 
 2. **Check for experimental helpers stability**:

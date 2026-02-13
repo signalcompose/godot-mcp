@@ -20,7 +20,7 @@ git clone https://github.com/signalcompose/godot-mcp.git
 cd godot-mcp
 
 # Install dependencies
-cd mcp-server
+cd plugins/godot-mcp/mcp-server
 npm install
 npm run build
 ```

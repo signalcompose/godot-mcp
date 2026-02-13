@@ -1,8 +1,8 @@
 {
   "godot-mcp": {
     "type": "stdio",
-    "command": "npx",
-    "args": ["-y", "@signalcompose/godot-mcp"],
+    "command": "node",
+    "args": ["mcp-server/dist/index.js"],
     "env": {
       "GODOT_MCP_PORT": "6505"
     }
