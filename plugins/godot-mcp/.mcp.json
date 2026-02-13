@@ -3,6 +3,7 @@
     "type": "stdio",
     "command": "bash",
     "args": ["start-server.sh"],
+    "cwd": "${CLAUDE_PLUGIN_ROOT}",
     "env": {
       "GODOT_MCP_PORT": "6505"
     }
