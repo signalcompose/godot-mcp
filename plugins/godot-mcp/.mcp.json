@@ -1,8 +1,8 @@
 {
   "godot-mcp": {
     "type": "stdio",
-    "command": "bash",
-    "args": ["start-server.sh"],
+    "command": "${CLAUDE_PLUGIN_ROOT}/start-server.sh",
+    "args": [],
     "cwd": "${CLAUDE_PLUGIN_ROOT}",
     "env": {
       "GODOT_MCP_PORT": "6505"
