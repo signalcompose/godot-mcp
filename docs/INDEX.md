@@ -2,6 +2,13 @@
 
 This is the central index for all project documentation.
 
+## Getting Started
+
+| Document | Description | Last Updated |
+|----------|-------------|--------------|
+| [Getting Started](getting-started.md) | Step-by-step guide for setting up Godot MCP in a new project | 2026-02-13 |
+| [入門ガイド](getting-started.ja.md) | 新規プロジェクトでの Godot MCP セットアップガイド（日本語） | 2026-02-13 |
+
 ## Core Documents
 
 | Document | Description | Last Updated |
@@ -18,6 +25,7 @@ This is the central index for all project documentation.
 | Document | Description |
 |----------|-------------|
 | [Onboarding](onboarding.md) | New contributor guide |
+| [Verification Guide](verification-guide.md) | Step-by-step testing guide for MCP Server |
 | [research/](research/) | Technical research and investigations |
 
 ## Quick Links
