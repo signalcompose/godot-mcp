@@ -48,11 +48,14 @@ export class GodotClient {
     }
 
     if (this.reconnecting) {
-      // Wait for reconnection to complete
-      await new Promise<void>((resolve) => {
+      // Wait for reconnection to complete with timeout
+      await new Promise<void>((resolve, reject) => {
+        const deadline = Date.now() + this.timeout;
         const check = () => {
           if (!this.reconnecting) {
             resolve();
+          } else if (Date.now() > deadline) {
+            reject(new Error('Timed out waiting for reconnection'));
           } else {
             setTimeout(check, 100);
           }
@@ -244,7 +247,12 @@ let instance: GodotClient | null = null;
 export function getGodotClient(): GodotClient {
   if (!instance) {
     const host = process.env.GODOT_MCP_HOST || 'localhost';
-    const port = parseInt(process.env.GODOT_MCP_PORT || '6505', 10);
+    const portStr = process.env.GODOT_MCP_PORT || '6505';
+    let port = parseInt(portStr, 10);
+    if (isNaN(port) || port < 1 || port > 65535) {
+      console.error(`[GodotClient] Invalid GODOT_MCP_PORT: '${portStr}'. Using default 6505.`);
+      port = 6505;
+    }
     instance = new GodotClient(host, port);
   }
   return instance;

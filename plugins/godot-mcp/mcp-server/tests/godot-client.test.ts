@@ -143,3 +143,55 @@ describe('GodotClient message handling', () => {
     expect(response.error.message).toBeDefined();
   });
 });
+
+describe('getGodotClient singleton', () => {
+  const originalEnv = { ...process.env };
+
+  afterEach(() => {
+    // Restore environment
+    process.env = { ...originalEnv };
+    // Reset singleton by clearing the module cache
+    vi.resetModules();
+  });
+
+  it('should use GODOT_MCP_HOST env variable', async () => {
+    process.env.GODOT_MCP_HOST = '192.168.1.100';
+    delete process.env.GODOT_MCP_PORT;
+    // Re-import to get fresh singleton
+    const { getGodotClient: freshGetClient } = await import('../src/godot-client.js');
+    const client = freshGetClient();
+    expect(client.url).toBe('ws://192.168.1.100:6505');
+  });
+
+  it('should use GODOT_MCP_PORT env variable', async () => {
+    delete process.env.GODOT_MCP_HOST;
+    process.env.GODOT_MCP_PORT = '7777';
+    const { getGodotClient: freshGetClient } = await import('../src/godot-client.js');
+    const client = freshGetClient();
+    expect(client.url).toBe('ws://localhost:7777');
+  });
+
+  it('should fall back to default port for invalid GODOT_MCP_PORT', async () => {
+    delete process.env.GODOT_MCP_HOST;
+    process.env.GODOT_MCP_PORT = 'not-a-number';
+    const { getGodotClient: freshGetClient } = await import('../src/godot-client.js');
+    const client = freshGetClient();
+    expect(client.url).toBe('ws://localhost:6505');
+  });
+
+  it('should fall back to default port for out-of-range port', async () => {
+    delete process.env.GODOT_MCP_HOST;
+    process.env.GODOT_MCP_PORT = '99999';
+    const { getGodotClient: freshGetClient } = await import('../src/godot-client.js');
+    const client = freshGetClient();
+    expect(client.url).toBe('ws://localhost:6505');
+  });
+
+  it('should fall back to default port for port 0', async () => {
+    delete process.env.GODOT_MCP_HOST;
+    process.env.GODOT_MCP_PORT = '0';
+    const { getGodotClient: freshGetClient } = await import('../src/godot-client.js');
+    const client = freshGetClient();
+    expect(client.url).toBe('ws://localhost:6505');
+  });
+});

@@ -54,9 +54,6 @@ export const animationTools = {
   /**
    * Pause an animation
    */
-  /**
-   * Pause an animation
-   */
   pause_animation: {
     description: 'Pause or unpause the currently playing animation',
     parameters: z.object({

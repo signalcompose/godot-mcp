@@ -5,7 +5,7 @@
 
 import { z } from 'zod';
 import { getGodotClient } from '../godot-client.js';
-import { validateIdentifier } from '../validation.js';
+import { validateIdentifier, validateDisplayName } from '../validation.js';
 
 export const audioTools = {
   /**
@@ -34,7 +34,7 @@ export const audioTools = {
         .describe('Volume in decibels (-80 to 24, 0 is default)'),
     }),
     execute: async (params: { bus_name: string; volume_db: number }) => {
-      validateIdentifier(params.bus_name, 'bus name');
+      validateDisplayName(params.bus_name, 'bus name');
       const client = getGodotClient();
       return await client.sendRequest('audio.set_volume', params);
     },
@@ -50,7 +50,7 @@ export const audioTools = {
       muted: z.boolean().describe('Whether the bus should be muted'),
     }),
     execute: async (params: { bus_name: string; muted: boolean }) => {
-      validateIdentifier(params.bus_name, 'bus name');
+      validateDisplayName(params.bus_name, 'bus name');
       const client = getGodotClient();
       return await client.sendRequest('audio.set_mute', params);
     },
@@ -71,7 +71,7 @@ export const audioTools = {
       at_position: z.number().int().min(0).optional().describe('Position to insert the effect'),
     }),
     execute: async (params: { bus_name: string; effect_type: string; at_position?: number }) => {
-      validateIdentifier(params.bus_name, 'bus name');
+      validateDisplayName(params.bus_name, 'bus name');
       validateIdentifier(params.effect_type, 'effect type');
       const client = getGodotClient();
       return await client.sendRequest('audio.add_effect', params);
@@ -93,7 +93,7 @@ export const audioTools = {
         .describe('Position to insert the bus (default: end)'),
     }),
     execute: async (params: { bus_name: string; at_position?: number }) => {
-      validateIdentifier(params.bus_name, 'bus name');
+      validateDisplayName(params.bus_name, 'bus name');
       const client = getGodotClient();
       return await client.sendRequest('audio.add_bus', params);
     },
@@ -138,8 +138,8 @@ export const audioTools = {
       new_name: z.string().describe('New name for the audio bus'),
     }),
     execute: async (params: { bus_name: string; new_name: string }) => {
-      validateIdentifier(params.bus_name, 'bus name');
-      validateIdentifier(params.new_name, 'new name');
+      validateDisplayName(params.bus_name, 'bus name');
+      validateDisplayName(params.new_name, 'new name');
       const client = getGodotClient();
       return await client.sendRequest('audio.set_bus_name', params);
     },
@@ -155,7 +155,7 @@ export const audioTools = {
       effect_index: z.number().int().min(0).describe('Index of the effect to remove'),
     }),
     execute: async (params: { bus_name: string; effect_index: number }) => {
-      validateIdentifier(params.bus_name, 'bus name');
+      validateDisplayName(params.bus_name, 'bus name');
       const client = getGodotClient();
       return await client.sendRequest('audio.remove_effect', params);
     },
@@ -172,7 +172,7 @@ export const audioTools = {
       enabled: z.boolean().describe('Whether the effect should be enabled'),
     }),
     execute: async (params: { bus_name: string; effect_index: number; enabled: boolean }) => {
-      validateIdentifier(params.bus_name, 'bus name');
+      validateDisplayName(params.bus_name, 'bus name');
       const client = getGodotClient();
       return await client.sendRequest('audio.set_effect_enabled', params);
     },
@@ -188,8 +188,8 @@ export const audioTools = {
       send_to: z.string().describe('Name of the target bus to send output to'),
     }),
     execute: async (params: { bus_name: string; send_to: string }) => {
-      validateIdentifier(params.bus_name, 'bus name');
-      validateIdentifier(params.send_to, 'send target');
+      validateDisplayName(params.bus_name, 'bus name');
+      validateDisplayName(params.send_to, 'send target');
       const client = getGodotClient();
       return await client.sendRequest('audio.set_send', params);
     },
@@ -205,7 +205,7 @@ export const audioTools = {
       solo: z.boolean().describe('Whether the bus should be soloed'),
     }),
     execute: async (params: { bus_name: string; solo: boolean }) => {
-      validateIdentifier(params.bus_name, 'bus name');
+      validateDisplayName(params.bus_name, 'bus name');
       const client = getGodotClient();
       return await client.sendRequest('audio.set_solo', params);
     },
@@ -226,7 +226,7 @@ export const audioTools = {
       effect_index_a: number;
       effect_index_b: number;
     }) => {
-      validateIdentifier(params.bus_name, 'bus name');
+      validateDisplayName(params.bus_name, 'bus name');
       const client = getGodotClient();
       return await client.sendRequest('audio.swap_effects', params);
     },

@@ -4,7 +4,8 @@ extends Node
 func _save_bus_layout() -> void:
 	var layout = AudioServer.generate_bus_layout()
 	AudioServer.set_bus_layout(layout)
-	ResourceSaver.save(layout, "res://default_bus_layout.tres")
+	var layout_path = ProjectSettings.get_setting("audio/buses/default_bus_layout", "res://default_bus_layout.tres")
+	ResourceSaver.save(layout, layout_path)
 
 func _get_bus_index(bus_name: String) -> int:
 	for i in range(AudioServer.bus_count):

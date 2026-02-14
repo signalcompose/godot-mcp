@@ -179,8 +179,8 @@ describe('audioTools', () => {
     });
 
     it('should validate bus name', async () => {
-      await expect(audioTools.add_bus.execute({ bus_name: 'bad-bus-name' })).rejects.toThrow(
-        'Invalid bus name'
+      await expect(audioTools.add_bus.execute({ bus_name: '' })).rejects.toThrow(
+        'bus name cannot be empty'
       );
     });
 
@@ -254,14 +254,14 @@ describe('audioTools', () => {
 
     it('should validate bus name', async () => {
       await expect(
-        audioTools.set_bus_name.execute({ bus_name: 'bad-name', new_name: 'NewName' })
-      ).rejects.toThrow('Invalid bus name');
+        audioTools.set_bus_name.execute({ bus_name: '', new_name: 'NewName' })
+      ).rejects.toThrow('bus name cannot be empty');
     });
 
     it('should validate new name', async () => {
       await expect(
-        audioTools.set_bus_name.execute({ bus_name: 'Music', new_name: 'bad-name' })
-      ).rejects.toThrow('Invalid new name');
+        audioTools.set_bus_name.execute({ bus_name: 'Music', new_name: '' })
+      ).rejects.toThrow('new name cannot be empty');
     });
 
     it('should call sendRequest with correct method and params', async () => {

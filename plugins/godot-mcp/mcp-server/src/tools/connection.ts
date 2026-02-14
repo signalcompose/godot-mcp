@@ -73,10 +73,10 @@ export const connectionTools = {
           ...status,
         };
       } catch (error) {
-        const err = error as Error;
+        const errorMessage = error instanceof Error ? error.message : String(error);
         return {
           connected: false,
-          error: err.message,
+          error: errorMessage,
         };
       }
     },
@@ -101,10 +101,10 @@ export const connectionTools = {
           message: `Pong! Latency: ${latency}ms`,
         };
       } catch (error) {
-        const err = error as Error;
+        const errorMessage = error instanceof Error ? error.message : String(error);
         return {
           success: false,
-          error: err.message,
+          error: errorMessage,
         };
       }
     },

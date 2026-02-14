@@ -164,10 +164,12 @@ func handle_delete_file(params: Dictionary) -> Dictionary:
 		err = DirAccess.remove_absolute(path)
 	else:
 		err = DirAccess.remove_absolute(path)
-		_handle_uid_companion("delete", path)
 
 	if err != OK:
 		return {"error": "Failed to delete: %s (error: %d)" % [path, err]}
+
+	if not is_dir:
+		_handle_uid_companion("delete", path)
 
 	# Refresh editor filesystem
 	var filesystem = _get_editor_filesystem()
@@ -193,6 +195,12 @@ func handle_rename_file(params: Dictionary) -> Dictionary:
 
 	if not path.begins_with("res://"):
 		path = "res://" + path
+
+	# Protect critical files/directories
+	var protected_paths = ["res://.godot", "res://project.godot", "res://addons/godot_mcp"]
+	for protected_path in protected_paths:
+		if path == protected_path or path.begins_with(protected_path + "/"):
+			return {"error": "Cannot rename protected path: %s" % path}
 
 	if not FileAccess.file_exists(path) and not DirAccess.dir_exists_absolute(path):
 		return {"error": "File or directory not found: %s" % path}
@@ -237,6 +245,12 @@ func handle_move_file(params: Dictionary) -> Dictionary:
 	if not destination.begins_with("res://"):
 		destination = "res://" + destination
 
+	# Protect critical files/directories
+	var protected_paths = ["res://.godot", "res://project.godot", "res://addons/godot_mcp"]
+	for protected_path in protected_paths:
+		if source == protected_path or source.begins_with(protected_path + "/"):
+			return {"error": "Cannot move protected path: %s" % source}
+
 	if not FileAccess.file_exists(source) and not DirAccess.dir_exists_absolute(source):
 		return {"error": "Source not found: %s" % source}
 
@@ -246,7 +260,9 @@ func handle_move_file(params: Dictionary) -> Dictionary:
 	# Ensure destination directory exists
 	var dest_dir = destination.get_base_dir()
 	if not DirAccess.dir_exists_absolute(dest_dir):
-		DirAccess.make_dir_recursive_absolute(dest_dir)
+		var mkdir_err = DirAccess.make_dir_recursive_absolute(dest_dir)
+		if mkdir_err != OK:
+			return {"error": "Failed to create destination directory: %s (error: %d)" % [dest_dir, mkdir_err]}
 
 	var err = DirAccess.rename_absolute(source, destination)
 	if err != OK:
@@ -273,11 +289,15 @@ func _handle_uid_companion(operation: String, path: String, dest_path: String = 
 		return
 	match operation:
 		"delete":
-			DirAccess.remove_absolute(uid_path)
+			var err = DirAccess.remove_absolute(uid_path)
+			if err != OK:
+				push_warning("[Godot MCP] Failed to delete UID companion: %s (error: %d)" % [uid_path, err])
 		"rename", "move":
 			if not dest_path.is_empty():
 				var dest_uid = dest_path + ".uid"
-				DirAccess.rename_absolute(uid_path, dest_uid)
+				var err = DirAccess.rename_absolute(uid_path, dest_uid)
+				if err != OK:
+					push_warning("[Godot MCP] Failed to move UID companion: %s (error: %d)" % [uid_path, err])
 
 func _delete_directory_recursive(path: String) -> int:
 	var dir = DirAccess.open(path)
@@ -296,7 +316,10 @@ func _delete_directory_recursive(path: String) -> int:
 				dir.list_dir_end()
 				return sub_err
 		else:
-			DirAccess.remove_absolute(full_path)
+			var file_err = DirAccess.remove_absolute(full_path)
+			if file_err != OK:
+				dir.list_dir_end()
+				return file_err
 		file_name = dir.get_next()
 	dir.list_dir_end()
 	return DirAccess.remove_absolute(path)
