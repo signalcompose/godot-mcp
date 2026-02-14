@@ -14,9 +14,11 @@ This guide walks you through setting up Godot MCP in a new Godot project from sc
 
 ## Prerequisites
 
+> **Important**: Godot 4.6+ is required. The plugin will crash on startup with Godot 4.5 or earlier.
+
 Before you begin, ensure you have:
 
-- **Godot 4.4+** - [Download from godotengine.org](https://godotengine.org/download/)
+- **Godot 4.6+** (required) - [Download from godotengine.org](https://godotengine.org/download/)
 - **Node.js 20+** - Required for the MCP server
 - **Claude Code** - With MCP support enabled
 
@@ -24,7 +26,7 @@ Before you begin, ensure you have:
 
 ```bash
 # Check Godot version (open Godot Editor → Help → About)
-# Should be 4.4.0 or higher
+# Should be 4.6.0 or higher
 
 # Check Node.js version
 node --version  # Should be v20.0.0 or higher
@@ -59,62 +61,51 @@ claude
 
 > **Note**: If you're using the Claude Code desktop app, open the project folder from the app's file menu.
 
-## Step 3: Install Godot MCP Plugin
+### (Optional) Initialize Project Settings
 
-### Option A: Using Claude Code Plugin (Recommended)
-
-In Claude Code, run:
+If this is your first time using Claude Code with a new project, it's recommended to run:
 
 ```
-/plugin install godot-mcp@signalcompose
-```
-
-Then restart Claude Code to load the plugin.
-
-After restart, run the setup command:
-
-```
-/godot-mcp:setup
+/init
 ```
 
 This will:
-- Detect your Godot project automatically
-- Copy the Godot Editor plugin to `addons/godot_mcp/`
-- Verify the installation
+- Create a `.claude/` directory
+- Allow you to manage project-specific settings
+- Optionally create a CLAUDE.md (project instructions file)
 
-### Option B: Manual Installation
+> **Note**: `/init` can be skipped, but is recommended as a best practice for project management.
 
-If you prefer manual installation:
+## Step 3: Install Godot MCP Plugin
 
-1. **Install the MCP server globally**:
-   ```bash
-   npm install -g @signalcompose/godot-mcp
+1. **Register the marketplace:**
+   ```
+   /plugin marketplace add signalcompose/godot-mcp
    ```
 
-2. **Copy the Godot plugin**:
-   ```bash
-   # Find npm global packages location
-   npm root -g
-
-   # Copy the plugin (adjust path based on your npm root)
-   cp -r /path/to/npm/global/@signalcompose/godot-mcp/godot-plugin/addons/godot_mcp \
-         ~/GodotProjects/MyGame/addons/
+2. **Install the plugin:**
+   ```
+   /plugin install godot-mcp
    ```
 
-3. **Configure MCP in Claude Code**:
-   Add to your `.mcp.json` or Claude Code settings:
-   ```json
-   {
-     "godot-mcp": {
-       "type": "stdio",
-       "command": "npx",
-       "args": ["-y", "@signalcompose/godot-mcp"],
-       "env": {
-         "GODOT_MCP_PORT": "6505"
-       }
-     }
-   }
+   Choose an install scope:
+   - **Install for you (user scope)** - Install for your user only (recommended)
+   - **Install for all collaborators on this repository (project scope)** - For all collaborators
+   - **Install for you, in this repo only (local scope)** - This repo only
+
+   > **Recommended**: Choose "Install for you (user scope)" for personal use.
+
+3. **Restart Claude Code** to load the plugin.
+
+4. **Run the setup command:**
    ```
+   /godot-mcp:setup
+   ```
+
+   This will:
+   - Detect your Godot project automatically
+   - Copy the Godot Editor plugin to `addons/godot_mcp/`
+   - Verify the installation
 
 ### Updating an Existing Installation
 
@@ -168,9 +159,9 @@ In Claude Code, check the connection status:
 **Expected output:**
 ```
 ✅ Connected
-- Godot Version: 4.4.0
+- Godot Version: 4.6.0
 - Project: MyGame
-- Available Tools: 90+
+- Available Tools: 126+
 ```
 
 If you see `❌ Disconnected`, see the [Troubleshooting](#troubleshooting) section below.
@@ -290,6 +281,25 @@ This opens the editor immediately with your project and keeps log output visible
    - Re-enable the plugin in Godot
    - Try connecting again
 
+### Godot Crashes on Startup
+
+**Symptoms**: Godot Editor crashes when loading the plugin
+
+```
+ERROR: Parse Error: Too few arguments for "add_undo_method()" call
+```
+
+**Cause**: Using Godot 4.5 or earlier
+
+**Solutions**:
+1. Upgrade Godot to 4.6+:
+   - Download the latest version from [godotengine.org](https://godotengine.org/download/)
+
+2. Verify the version:
+   ```bash
+   godot --version  # Should be 4.6.0 or higher
+   ```
+
 ### Tools Not Working
 
 **Symptoms**: Commands fail or timeout
@@ -302,7 +312,7 @@ This opens the editor immediately with your project and keeps log output visible
 
 2. Check Godot's Output panel for error messages
 
-3. Verify your Godot version is 4.4.0 or higher
+3. Verify your Godot version is 4.6.0 or higher
 
 ## Getting Help
 
@@ -328,7 +338,7 @@ You're ready to start building! Here are some ideas:
 
 - **Build a 2D platformer** - Follow the verification guide
 - **Experiment with scripting** - Create AI behaviors with natural language
-- **Explore the tools** - Check out all 90+ available commands
+- **Explore the tools** - Check out all 126+ available commands
 - **Automate your workflow** - Use Claude to speed up repetitive tasks
 
 Happy game development! 🎮
