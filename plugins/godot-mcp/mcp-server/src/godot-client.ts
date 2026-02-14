@@ -3,6 +3,7 @@
  */
 
 import WebSocket from 'ws';
+import { HttpProxyAgent } from 'http-proxy-agent';
 import { GodotRequest, GodotResponse, isErrorResponse } from './types.js';
 
 interface PendingRequest {
@@ -74,10 +75,17 @@ export class GodotClient {
     return new Promise((resolve, reject) => {
       console.error(`[GodotClient] Connecting to ${this.url}...`);
 
-      this.ws = new WebSocket(this.url, {
+      const proxyUrl = process.env.HTTP_PROXY || process.env.http_proxy;
+      const wsOptions: WebSocket.ClientOptions = {
         handshakeTimeout: 10000,
         perMessageDeflate: false,
-      });
+      };
+      if (proxyUrl) {
+        console.error(`[GodotClient] Using proxy: ${proxyUrl}`);
+        wsOptions.agent = new HttpProxyAgent(proxyUrl);
+      }
+
+      this.ws = new WebSocket(this.url, wsOptions);
 
       const connectionTimeout = setTimeout(() => {
         if (this.ws && this.ws.readyState !== WebSocket.OPEN) {
