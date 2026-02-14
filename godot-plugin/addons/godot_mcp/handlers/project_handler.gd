@@ -13,13 +13,10 @@ func handle_get_info(_params: Dictionary) -> Dictionary:
 		version_info.get("patch", 0)
 	]
 
-	var plugin = Engine.get_meta("GodotMCPPlugin") if Engine.has_meta("GodotMCPPlugin") else null
 	var current_scene = ""
-	if plugin:
-		var editor_interface = plugin.get_editor_interface()
-		var edited_scene_root = editor_interface.get_edited_scene_root()
-		if edited_scene_root:
-			current_scene = edited_scene_root.scene_file_path
+	var edited_scene_root = EditorInterface.get_edited_scene_root()
+	if edited_scene_root:
+		current_scene = edited_scene_root.scene_file_path
 
 	return {"result": {
 		"project_name": project_name,
@@ -123,17 +120,8 @@ func handle_get_settings(params: Dictionary) -> Dictionary:
 
 	return {"result": settings}
 
-func _get_editor_interface() -> EditorInterface:
-	var plugin = Engine.get_meta("GodotMCPPlugin") if Engine.has_meta("GodotMCPPlugin") else null
-	if not plugin:
-		return null
-	return plugin.get_editor_interface()
-
 func _get_edited_scene_root() -> Node:
-	var editor_interface = _get_editor_interface()
-	if not editor_interface:
-		return null
-	return editor_interface.get_edited_scene_root()
+	return EditorInterface.get_edited_scene_root()
 
 func _find_node_by_path(root: Node, path: String) -> Node:
 	if path == "." or path == root.name:
@@ -143,11 +131,7 @@ func _find_node_by_path(root: Node, path: String) -> Node:
 	return root.get_node_or_null(path)
 
 func handle_save_all_scenes(_params: Dictionary) -> Dictionary:
-	var editor_interface = _get_editor_interface()
-	if not editor_interface:
-		return {"error": "Editor interface not available"}
-
-	editor_interface.save_all_scenes()
+	EditorInterface.save_all_scenes()
 
 	return {"result": {
 		"success": true,
@@ -160,10 +144,6 @@ func handle_select_node_in_editor(params: Dictionary) -> Dictionary:
 	if node_path.is_empty():
 		return {"error": "Node path is required"}
 
-	var editor_interface = _get_editor_interface()
-	if not editor_interface:
-		return {"error": "Editor interface not available"}
-
 	var root = _get_edited_scene_root()
 	if not root:
 		return {"error": "No scene is currently being edited"}
@@ -172,11 +152,9 @@ func handle_select_node_in_editor(params: Dictionary) -> Dictionary:
 	if not node:
 		return {"error": "Node not found: %s" % node_path}
 
-	# Edit the node (opens in inspector)
-	editor_interface.edit_node(node)
+	EditorInterface.edit_node(node)
 
-	# Also select it in the scene tree
-	var selection = editor_interface.get_selection()
+	var selection = EditorInterface.get_selection()
 	if selection:
 		selection.clear()
 		selection.add_node(node)
@@ -199,11 +177,7 @@ func handle_reload_scene_from_disk(params: Dictionary) -> Dictionary:
 	if not FileAccess.file_exists(path):
 		return {"error": "Scene file not found: %s" % path}
 
-	var editor_interface = _get_editor_interface()
-	if not editor_interface:
-		return {"error": "Editor interface not available"}
-
-	editor_interface.reload_scene_from_path(path)
+	EditorInterface.reload_scene_from_path(path)
 
 	return {"result": {
 		"path": path,
@@ -216,11 +190,7 @@ func handle_get_editor_setting(params: Dictionary) -> Dictionary:
 	if setting.is_empty():
 		return {"error": "Setting path is required"}
 
-	var editor_interface = _get_editor_interface()
-	if not editor_interface:
-		return {"error": "Editor interface not available"}
-
-	var settings = editor_interface.get_editor_settings()
+	var settings = EditorInterface.get_editor_settings()
 	if not settings:
 		return {"error": "Could not access editor settings"}
 
@@ -239,15 +209,12 @@ func handle_set_editor_setting(params: Dictionary) -> Dictionary:
 	if setting.is_empty():
 		return {"error": "Setting path is required"}
 
-	var editor_interface = _get_editor_interface()
-	if not editor_interface:
-		return {"error": "Editor interface not available"}
-
-	var settings = editor_interface.get_editor_settings()
+	var settings = EditorInterface.get_editor_settings()
 	if not settings:
 		return {"error": "Could not access editor settings"}
 
 	settings.set_setting(setting, value)
+	settings.mark_setting_changed(setting)
 
 	return {"result": {
 		"setting": setting,
@@ -318,9 +285,297 @@ func handle_add_input_action(params: Dictionary) -> Dictionary:
 		"deadzone": deadzone,
 		"events": []
 	})
+	ProjectSettings.save()
 
 	return {"result": {
 		"action_name": action_name,
 		"deadzone": deadzone,
 		"created": true
 	}}
+
+# === EditorInterface tools ===
+
+func handle_set_main_screen_editor(params: Dictionary) -> Dictionary:
+	var screen_name = params.get("screen_name", "")
+
+	if screen_name.is_empty():
+		return {"error": "Screen name is required"}
+
+	var valid_screens = ["2D", "3D", "Script", "AssetLib"]
+	if screen_name not in valid_screens:
+		return {"error": "Invalid screen name: %s. Valid: %s" % [screen_name, ", ".join(valid_screens)]}
+
+	EditorInterface.set_main_screen_editor(screen_name)
+
+	return {"result": {
+		"screen_name": screen_name,
+		"switched": true
+	}}
+
+func handle_get_open_scenes(_params: Dictionary) -> Dictionary:
+	var scenes = EditorInterface.get_open_scenes()
+
+	return {"result": {
+		"scenes": scenes,
+		"count": scenes.size()
+	}}
+
+func handle_inspect_object(params: Dictionary) -> Dictionary:
+	var node_path = params.get("node_path", "")
+	var property = params.get("property", "")
+
+	if node_path.is_empty():
+		return {"error": "Node path is required"}
+
+	var root = _get_edited_scene_root()
+	if not root:
+		return {"error": "No scene is currently being edited"}
+
+	var node = _find_node_by_path(root, node_path)
+	if not node:
+		return {"error": "Node not found: %s" % node_path}
+
+	if property.is_empty():
+		EditorInterface.inspect_object(node)
+	else:
+		EditorInterface.inspect_object(node, property)
+
+	return {"result": {
+		"node_path": str(node.get_path()),
+		"node_type": node.get_class(),
+		"property": property if not property.is_empty() else null,
+		"inspecting": true
+	}}
+
+func handle_edit_resource(params: Dictionary) -> Dictionary:
+	var path = params.get("path", "")
+
+	if path.is_empty():
+		return {"error": "Resource path is required"}
+
+	if not path.begins_with("res://"):
+		path = "res://" + path
+
+	if not FileAccess.file_exists(path):
+		return {"error": "Resource file not found: %s" % path}
+
+	var resource = load(path)
+	if not resource:
+		return {"error": "Failed to load resource: %s" % path}
+
+	EditorInterface.edit_resource(resource)
+
+	return {"result": {
+		"path": path,
+		"type": resource.get_class(),
+		"editing": true
+	}}
+
+func handle_edit_script(params: Dictionary) -> Dictionary:
+	var path = params.get("path", "")
+	var line = params.get("line", -1)
+	var column = params.get("column", 0)
+
+	if path.is_empty():
+		return {"error": "Script path is required"}
+
+	if not path.begins_with("res://"):
+		path = "res://" + path
+
+	if not FileAccess.file_exists(path):
+		return {"error": "Script file not found: %s" % path}
+
+	var script = load(path) as Script
+	if not script:
+		return {"error": "Failed to load script: %s" % path}
+
+	EditorInterface.edit_script(script, line, column)
+	EditorInterface.set_main_screen_editor("Script")
+
+	return {"result": {
+		"path": path,
+		"line": line,
+		"column": column,
+		"opened": true
+	}}
+
+func handle_mark_scene_as_unsaved(_params: Dictionary) -> Dictionary:
+	var root = _get_edited_scene_root()
+	if not root:
+		return {"error": "No scene is currently being edited"}
+
+	EditorInterface.mark_scene_as_unsaved()
+
+	return {"result": {
+		"scene": root.scene_file_path,
+		"marked": true
+	}}
+
+# === Project settings tools ===
+
+func handle_get_project_setting(params: Dictionary) -> Dictionary:
+	var setting = params.get("setting", "")
+
+	if setting.is_empty():
+		return {"error": "Setting path is required"}
+
+	if not ProjectSettings.has_setting(setting):
+		return {"result": {
+			"setting": setting,
+			"exists": false,
+			"value": null
+		}}
+
+	var value = ProjectSettings.get_setting(setting)
+
+	return {"result": {
+		"setting": setting,
+		"exists": true,
+		"value": value
+	}}
+
+func handle_set_project_setting(params: Dictionary) -> Dictionary:
+	var setting = params.get("setting", "")
+	var value = params.get("value", null)
+
+	if setting.is_empty():
+		return {"error": "Setting path is required"}
+
+	var old_value = ProjectSettings.get_setting(setting) if ProjectSettings.has_setting(setting) else null
+	ProjectSettings.set_setting(setting, value)
+	ProjectSettings.save()
+
+	return {"result": {
+		"setting": setting,
+		"old_value": old_value,
+		"new_value": value,
+		"saved": true
+	}}
+
+func handle_remove_input_action(params: Dictionary) -> Dictionary:
+	var action_name = params.get("action_name", "")
+
+	if action_name.is_empty():
+		return {"error": "Action name is required"}
+
+	if not InputMap.has_action(action_name):
+		return {"error": "Action not found: %s" % action_name}
+
+	InputMap.erase_action(action_name)
+
+	# Remove from project settings
+	var action_setting = "input/%s" % action_name
+	if ProjectSettings.has_setting(action_setting):
+		ProjectSettings.set_setting(action_setting, null)
+		ProjectSettings.save()
+
+	return {"result": {
+		"action_name": action_name,
+		"removed": true
+	}}
+
+func handle_add_input_event(params: Dictionary) -> Dictionary:
+	var action_name = params.get("action_name", "")
+	var event_type = params.get("event_type", "")
+
+	if action_name.is_empty():
+		return {"error": "Action name is required"}
+
+	if event_type.is_empty():
+		return {"error": "Event type is required"}
+
+	if not InputMap.has_action(action_name):
+		return {"error": "Action not found: %s" % action_name}
+
+	var event: InputEvent = null
+
+	match event_type:
+		"key":
+			var keycode_str = params.get("keycode", "")
+			if keycode_str.is_empty():
+				return {"error": "Keycode is required for key events"}
+			var key_event = InputEventKey.new()
+			key_event.keycode = OS.find_keycode_from_string(keycode_str)
+			if key_event.keycode == KEY_NONE:
+				return {"error": "Invalid keycode: %s" % keycode_str}
+			event = key_event
+		"mouse_button":
+			var button_index = params.get("button_index", -1)
+			if button_index < 0:
+				return {"error": "Button index is required for mouse button events"}
+			var mouse_event = InputEventMouseButton.new()
+			mouse_event.button_index = button_index
+			event = mouse_event
+		"joypad_button":
+			var button_index = params.get("button_index", -1)
+			if button_index < 0:
+				return {"error": "Button index is required for joypad button events"}
+			var joy_event = InputEventJoypadButton.new()
+			joy_event.button_index = button_index
+			event = joy_event
+		"joypad_motion":
+			var axis = params.get("axis", -1)
+			var axis_value = params.get("axis_value", 0.0)
+			if axis < 0:
+				return {"error": "Axis is required for joypad motion events"}
+			var motion_event = InputEventJoypadMotion.new()
+			motion_event.axis = axis
+			motion_event.axis_value = axis_value
+			event = motion_event
+		_:
+			return {"error": "Invalid event type: %s. Valid: key, mouse_button, joypad_button, joypad_motion" % event_type}
+
+	InputMap.action_add_event(action_name, event)
+
+	# Update project settings
+	_save_input_action_to_settings(action_name)
+
+	return {"result": {
+		"action_name": action_name,
+		"event_type": event_type,
+		"added": true,
+		"total_events": InputMap.action_get_events(action_name).size()
+	}}
+
+func handle_remove_input_event(params: Dictionary) -> Dictionary:
+	var action_name = params.get("action_name", "")
+	var event_index = params.get("event_index", -1)
+
+	if action_name.is_empty():
+		return {"error": "Action name is required"}
+
+	if event_index < 0:
+		return {"error": "Event index is required"}
+
+	if not InputMap.has_action(action_name):
+		return {"error": "Action not found: %s" % action_name}
+
+	var events = InputMap.action_get_events(action_name)
+	if event_index >= events.size():
+		return {"error": "Event index out of range: %d (event count: %d)" % [event_index, events.size()]}
+
+	var event = events[event_index]
+	InputMap.action_erase_event(action_name, event)
+
+	# Update project settings
+	_save_input_action_to_settings(action_name)
+
+	return {"result": {
+		"action_name": action_name,
+		"removed_index": event_index,
+		"remaining_events": InputMap.action_get_events(action_name).size()
+	}}
+
+func _save_input_action_to_settings(action_name: String) -> void:
+	var events = InputMap.action_get_events(action_name)
+	var deadzone = InputMap.action_get_deadzone(action_name)
+	var event_data = []
+	for event in events:
+		event_data.append(event)
+
+	var action_setting = "input/%s" % action_name
+	ProjectSettings.set_setting(action_setting, {
+		"deadzone": deadzone,
+		"events": event_data
+	})
+	ProjectSettings.save()

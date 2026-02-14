@@ -69,4 +69,76 @@ export const filesystemTools = {
       return await client.sendRequest('filesystem.update_file', params);
     },
   },
+
+  /**
+   * Create a directory
+   */
+  create_directory: {
+    description: 'Create a new directory in the project (recursive)',
+    parameters: z.object({
+      path: z
+        .string()
+        .describe('Resource path for the new directory (e.g., "res://scenes/levels")'),
+    }),
+    execute: async (params: { path: string }) => {
+      validateResourcePath(params.path);
+      const client = getGodotClient();
+      return await client.sendRequest('filesystem.create_directory', params);
+    },
+  },
+
+  /**
+   * Delete a file or empty directory
+   */
+  delete_file: {
+    description:
+      'Delete a file or directory from the project. For files, associated .uid files are automatically cleaned up. For directories, use recursive to delete non-empty directories.',
+    parameters: z.object({
+      path: z.string().describe('Resource path to the file or directory to delete'),
+      recursive: z
+        .boolean()
+        .optional()
+        .describe(
+          'Recursively delete directory contents (default: false). Required for non-empty directories.'
+        ),
+    }),
+    execute: async (params: { path: string; recursive?: boolean }) => {
+      validateResourcePath(params.path);
+      const client = getGodotClient();
+      return await client.sendRequest('filesystem.delete_file', params);
+    },
+  },
+
+  /**
+   * Rename a file or directory
+   */
+  rename_file: {
+    description: 'Rename a file or directory',
+    parameters: z.object({
+      path: z.string().describe('Resource path to the file to rename'),
+      new_name: z.string().describe('New file name (just the name, not full path)'),
+    }),
+    execute: async (params: { path: string; new_name: string }) => {
+      validateResourcePath(params.path);
+      const client = getGodotClient();
+      return await client.sendRequest('filesystem.rename_file', params);
+    },
+  },
+
+  /**
+   * Move a file or directory
+   */
+  move_file: {
+    description: 'Move a file or directory to a new location',
+    parameters: z.object({
+      source: z.string().describe('Current resource path of the file'),
+      destination: z.string().describe('Destination resource path'),
+    }),
+    execute: async (params: { source: string; destination: string }) => {
+      validateResourcePath(params.source);
+      validateResourcePath(params.destination);
+      const client = getGodotClient();
+      return await client.sendRequest('filesystem.move_file', params);
+    },
+  },
 };

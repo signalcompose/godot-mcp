@@ -203,3 +203,190 @@ func handle_seek(params: Dictionary) -> Dictionary:
 		"current_animation": player.current_animation,
 		"updated": update
 	}}
+
+func _get_animation_library(player: AnimationPlayer, library_name: String) -> AnimationLibrary:
+	if player.has_animation_library(library_name):
+		return player.get_animation_library(library_name)
+	return null
+
+func handle_add_animation(params: Dictionary) -> Dictionary:
+	var node_path = params.get("node_path", "")
+	var animation_name = params.get("animation_name", "")
+	var length = params.get("length", 1.0)
+	var loop_mode = params.get("loop_mode", 0)
+	var step = params.get("step", 0.0333)
+
+	if node_path.is_empty():
+		return {"error": "Node path is required"}
+
+	if animation_name.is_empty():
+		return {"error": "Animation name is required"}
+
+	var player = _get_animation_player(node_path)
+	if not player:
+		return {"error": "AnimationPlayer not found at: %s" % node_path}
+
+	# Get or create default animation library
+	var library = _get_animation_library(player, "")
+	if not library:
+		library = AnimationLibrary.new()
+		player.add_animation_library("", library)
+
+	if library.has_animation(animation_name):
+		return {"error": "Animation already exists: %s" % animation_name}
+
+	# Create animation resource
+	var animation = Animation.new()
+	animation.length = length
+	animation.loop_mode = loop_mode
+	animation.step = step
+
+	var err = library.add_animation(animation_name, animation)
+	if err != OK:
+		return {"error": "Failed to add animation: %s (error: %d)" % [animation_name, err]}
+
+	return {"result": {
+		"node_path": str(player.get_path()),
+		"animation_name": animation_name,
+		"length": length,
+		"loop_mode": loop_mode,
+		"step": step,
+		"created": true
+	}}
+
+func handle_remove_animation(params: Dictionary) -> Dictionary:
+	var node_path = params.get("node_path", "")
+	var animation_name = params.get("animation_name", "")
+
+	if node_path.is_empty():
+		return {"error": "Node path is required"}
+
+	if animation_name.is_empty():
+		return {"error": "Animation name is required"}
+
+	var player = _get_animation_player(node_path)
+	if not player:
+		return {"error": "AnimationPlayer not found at: %s" % node_path}
+
+	var library = _get_animation_library(player, "")
+	if not library or not library.has_animation(animation_name):
+		return {"error": "Animation not found: %s" % animation_name}
+
+	library.remove_animation(animation_name)
+
+	return {"result": {
+		"node_path": str(player.get_path()),
+		"animation_name": animation_name,
+		"removed": true,
+		"remaining_count": player.get_animation_list().size()
+	}}
+
+func handle_rename_animation(params: Dictionary) -> Dictionary:
+	var node_path = params.get("node_path", "")
+	var old_name = params.get("old_name", "")
+	var new_name = params.get("new_name", "")
+
+	if node_path.is_empty():
+		return {"error": "Node path is required"}
+
+	if old_name.is_empty() or new_name.is_empty():
+		return {"error": "Both old_name and new_name are required"}
+
+	var player = _get_animation_player(node_path)
+	if not player:
+		return {"error": "AnimationPlayer not found at: %s" % node_path}
+
+	var library = _get_animation_library(player, "")
+	if not library or not library.has_animation(old_name):
+		return {"error": "Animation not found: %s" % old_name}
+
+	if library.has_animation(new_name):
+		return {"error": "Animation name already in use: %s" % new_name}
+
+	library.rename_animation(old_name, new_name)
+
+	return {"result": {
+		"node_path": str(player.get_path()),
+		"old_name": old_name,
+		"new_name": new_name,
+		"renamed": true
+	}}
+
+func handle_add_track(params: Dictionary) -> Dictionary:
+	var node_path = params.get("node_path", "")
+	var animation_name = params.get("animation_name", "")
+	var track_type = params.get("track_type", 0)
+	var track_path = params.get("track_path", "")
+
+	if node_path.is_empty():
+		return {"error": "Node path is required"}
+
+	if animation_name.is_empty():
+		return {"error": "Animation name is required"}
+
+	if track_path.is_empty():
+		return {"error": "Track path is required"}
+
+	var player = _get_animation_player(node_path)
+	if not player:
+		return {"error": "AnimationPlayer not found at: %s" % node_path}
+
+	if not player.has_animation(animation_name):
+		return {"error": "Animation not found: %s" % animation_name}
+
+	var animation = player.get_animation(animation_name)
+	if not animation:
+		return {"error": "Could not retrieve animation: %s" % animation_name}
+
+	var track_index = animation.add_track(track_type)
+	animation.track_set_path(track_index, NodePath(track_path))
+
+	return {"result": {
+		"node_path": str(player.get_path()),
+		"animation_name": animation_name,
+		"track_index": track_index,
+		"track_type": track_type,
+		"track_path": track_path,
+		"total_tracks": animation.get_track_count()
+	}}
+
+func handle_remove_track(params: Dictionary) -> Dictionary:
+	var node_path = params.get("node_path", "")
+	var animation_name = params.get("animation_name", "")
+	var track_index = params.get("track_index", -1)
+
+	if node_path.is_empty():
+		return {"error": "Node path is required"}
+
+	if animation_name.is_empty():
+		return {"error": "Animation name is required"}
+
+	if track_index < 0:
+		return {"error": "Track index is required"}
+
+	var player = _get_animation_player(node_path)
+	if not player:
+		return {"error": "AnimationPlayer not found at: %s" % node_path}
+
+	if not player.has_animation(animation_name):
+		return {"error": "Animation not found: %s" % animation_name}
+
+	var animation = player.get_animation(animation_name)
+	if not animation:
+		return {"error": "Could not retrieve animation: %s" % animation_name}
+
+	if track_index >= animation.get_track_count():
+		return {"error": "Track index out of range: %d (track count: %d)" % [track_index, animation.get_track_count()]}
+
+	var track_path = str(animation.track_get_path(track_index))
+	var track_type = animation.track_get_type(track_index)
+	animation.remove_track(track_index)
+
+	return {"result": {
+		"node_path": str(player.get_path()),
+		"animation_name": animation_name,
+		"removed_track_index": track_index,
+		"removed_track_path": track_path,
+		"removed_track_type": track_type,
+		"remaining_tracks": animation.get_track_count()
+	}}

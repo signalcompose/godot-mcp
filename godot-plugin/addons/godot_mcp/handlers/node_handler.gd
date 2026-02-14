@@ -755,3 +755,91 @@ func handle_get_signal_connections(params: Dictionary) -> Dictionary:
 		"connections": connections,
 		"count": connections.size()
 	}}
+
+func handle_disconnect_signal(params: Dictionary) -> Dictionary:
+	var source_path = params.get("source_path", "")
+	var signal_name = params.get("signal_name", "")
+	var target_path = params.get("target_path", "")
+	var method_name = params.get("method_name", "")
+
+	if source_path.is_empty() or target_path.is_empty():
+		return {"error": "Source and target paths are required"}
+
+	if signal_name.is_empty() or method_name.is_empty():
+		return {"error": "Signal name and method name are required"}
+
+	var root = _get_edited_scene_root()
+	if not root:
+		return {"error": "No scene is currently being edited"}
+
+	var source = _find_node_by_path(root, source_path)
+	if not source:
+		return {"error": "Source node not found: %s" % source_path}
+
+	var target = _find_node_by_path(root, target_path)
+	if not target:
+		return {"error": "Target node not found: %s" % target_path}
+
+	var callable = Callable(target, method_name)
+
+	if not source.is_connected(signal_name, callable):
+		return {"error": "Signal not connected: %s -> %s.%s" % [signal_name, target_path, method_name]}
+
+	# Disconnect with undo/redo support
+	var undo_redo = _get_undo_redo()
+	if undo_redo:
+		undo_redo.create_action("Disconnect Signal: %s" % signal_name)
+		undo_redo.add_do_method(source, "disconnect", signal_name, callable)
+		undo_redo.add_undo_method(source, "connect", signal_name, callable)
+		undo_redo.commit_action()
+	else:
+		source.disconnect(signal_name, callable)
+
+	return {"result": {
+		"source": str(source.get_path()),
+		"signal": signal_name,
+		"target": str(target.get_path()),
+		"method": method_name,
+		"disconnected": true
+	}}
+
+func handle_set_owner(params: Dictionary) -> Dictionary:
+	var node_path = params.get("node_path", "")
+	var owner_path = params.get("owner_path", "")
+
+	if node_path.is_empty():
+		return {"error": "Node path is required"}
+
+	if owner_path.is_empty():
+		return {"error": "Owner path is required"}
+
+	var root = _get_edited_scene_root()
+	if not root:
+		return {"error": "No scene is currently being edited"}
+
+	var node = _find_node_by_path(root, node_path)
+	if not node:
+		return {"error": "Node not found: %s" % node_path}
+
+	var new_owner = _find_node_by_path(root, owner_path)
+	if not new_owner:
+		return {"error": "Owner node not found: %s" % owner_path}
+
+	var old_owner = node.owner
+
+	# Set owner with undo/redo support
+	var undo_redo = _get_undo_redo()
+	if undo_redo:
+		undo_redo.create_action("Set Owner: %s" % node.name)
+		undo_redo.add_do_property(node, "owner", new_owner)
+		undo_redo.add_undo_property(node, "owner", old_owner)
+		undo_redo.commit_action()
+	else:
+		node.owner = new_owner
+
+	return {"result": {
+		"node_path": str(node.get_path()),
+		"old_owner": str(old_owner.get_path()) if old_owner else null,
+		"new_owner": str(new_owner.get_path()),
+		"set": true
+	}}
