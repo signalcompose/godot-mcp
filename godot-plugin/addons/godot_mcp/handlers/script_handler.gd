@@ -1,17 +1,8 @@
 @tool
 extends Node
 
-func _get_editor_interface() -> EditorInterface:
-	var plugin = Engine.get_meta("GodotMCPPlugin", null)
-	if plugin:
-		return plugin.get_editor_interface()
-	return null
-
 func _get_editor_filesystem() -> EditorFileSystem:
-	var editor_interface = _get_editor_interface()
-	if not editor_interface:
-		return null
-	return editor_interface.get_resource_filesystem()
+	return EditorInterface.get_resource_filesystem()
 
 func _update_script_file(path: String) -> void:
 	var filesystem = _get_editor_filesystem()
@@ -444,11 +435,7 @@ func handle_add_export(params: Dictionary) -> Dictionary:
 	}}
 
 func handle_get_current_script(_params: Dictionary) -> Dictionary:
-	var editor_interface = _get_editor_interface()
-	if not editor_interface:
-		return {"error": "Editor interface not available"}
-
-	var script_editor = editor_interface.get_script_editor()
+	var script_editor = EditorInterface.get_script_editor()
 	if not script_editor:
 		return {"error": "Script editor not available"}
 
@@ -551,11 +538,7 @@ func handle_add_property(params: Dictionary) -> Dictionary:
 	}}
 
 func handle_get_open_scripts(_params: Dictionary) -> Dictionary:
-	var editor_interface = _get_editor_interface()
-	if not editor_interface:
-		return {"error": "Editor interface not available"}
-
-	var script_editor = editor_interface.get_script_editor()
+	var script_editor = EditorInterface.get_script_editor()
 	if not script_editor:
 		return {"error": "Script editor not available"}
 
@@ -588,11 +571,7 @@ func handle_goto_line(params: Dictionary) -> Dictionary:
 	if not FileAccess.file_exists(path):
 		return {"error": "Script file not found: %s" % path}
 
-	var editor_interface = _get_editor_interface()
-	if not editor_interface:
-		return {"error": "Editor interface not available"}
-
-	var script_editor = editor_interface.get_script_editor()
+	var script_editor = EditorInterface.get_script_editor()
 	if not script_editor:
 		return {"error": "Script editor not available"}
 
@@ -602,7 +581,7 @@ func handle_goto_line(params: Dictionary) -> Dictionary:
 		return {"error": "Failed to load script: %s" % path}
 
 	# Open the script in the editor
-	editor_interface.edit_script(script, line - 1, column - 1)
+	EditorInterface.edit_script(script, line - 1, column - 1)
 
 	return {"result": {
 		"path": path,
@@ -614,11 +593,7 @@ func handle_goto_line(params: Dictionary) -> Dictionary:
 func handle_get_breakpoints(params: Dictionary) -> Dictionary:
 	var filter_path = params.get("path", "")
 
-	var editor_interface = _get_editor_interface()
-	if not editor_interface:
-		return {"error": "Editor interface not available"}
-
-	var script_editor = editor_interface.get_script_editor()
+	var script_editor = EditorInterface.get_script_editor()
 	if not script_editor:
 		return {"error": "Script editor not available"}
 
@@ -741,17 +716,35 @@ func _get_type_name(type_id: int) -> String:
 		TYPE_VECTOR2: return "Vector2"
 		TYPE_VECTOR2I: return "Vector2i"
 		TYPE_RECT2: return "Rect2"
+		TYPE_RECT2I: return "Rect2i"
 		TYPE_VECTOR3: return "Vector3"
+		TYPE_VECTOR3I: return "Vector3i"
 		TYPE_TRANSFORM2D: return "Transform2D"
+		TYPE_VECTOR4: return "Vector4"
+		TYPE_VECTOR4I: return "Vector4i"
 		TYPE_PLANE: return "Plane"
 		TYPE_QUATERNION: return "Quaternion"
 		TYPE_AABB: return "AABB"
 		TYPE_BASIS: return "Basis"
 		TYPE_TRANSFORM3D: return "Transform3D"
+		TYPE_PROJECTION: return "Projection"
 		TYPE_COLOR: return "Color"
+		TYPE_STRING_NAME: return "StringName"
 		TYPE_NODE_PATH: return "NodePath"
 		TYPE_RID: return "RID"
 		TYPE_OBJECT: return "Object"
+		TYPE_CALLABLE: return "Callable"
+		TYPE_SIGNAL: return "Signal"
 		TYPE_DICTIONARY: return "Dictionary"
 		TYPE_ARRAY: return "Array"
-		_: return "Variant"
+		TYPE_PACKED_BYTE_ARRAY: return "PackedByteArray"
+		TYPE_PACKED_INT32_ARRAY: return "PackedInt32Array"
+		TYPE_PACKED_INT64_ARRAY: return "PackedInt64Array"
+		TYPE_PACKED_FLOAT32_ARRAY: return "PackedFloat32Array"
+		TYPE_PACKED_FLOAT64_ARRAY: return "PackedFloat64Array"
+		TYPE_PACKED_STRING_ARRAY: return "PackedStringArray"
+		TYPE_PACKED_VECTOR2_ARRAY: return "PackedVector2Array"
+		TYPE_PACKED_VECTOR3_ARRAY: return "PackedVector3Array"
+		TYPE_PACKED_COLOR_ARRAY: return "PackedColorArray"
+		TYPE_PACKED_VECTOR4_ARRAY: return "PackedVector4Array"
+		_: return "Unknown (type_id: %d)" % type_id

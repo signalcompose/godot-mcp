@@ -5,21 +5,11 @@ var _is_running := false
 var _debug_output: Array[String] = []
 var _running_scene_path := ""
 
-func _get_editor_interface() -> EditorInterface:
-	var plugin = Engine.get_meta("GodotMCPPlugin") if Engine.has_meta("GodotMCPPlugin") else null
-	if plugin:
-		return plugin.get_editor_interface()
-	return null
-
 func handle_run_project(params: Dictionary) -> Dictionary:
 	var debug = params.get("debug", true)
 
-	var editor_interface = _get_editor_interface()
-	if not editor_interface:
-		return {"error": "EditorInterface not available"}
-
 	# Play the project
-	editor_interface.play_main_scene()
+	EditorInterface.play_main_scene()
 
 	_is_running = true
 	_running_scene_path = ProjectSettings.get_setting("application/run/main_scene", "")
@@ -44,12 +34,8 @@ func handle_run_scene(params: Dictionary) -> Dictionary:
 	if not FileAccess.file_exists(path):
 		return {"error": "Scene file not found: %s" % path}
 
-	var editor_interface = _get_editor_interface()
-	if not editor_interface:
-		return {"error": "EditorInterface not available"}
-
 	# Play the specific scene
-	editor_interface.play_custom_scene(path)
+	EditorInterface.play_custom_scene(path)
 
 	_is_running = true
 	_running_scene_path = path
@@ -62,17 +48,13 @@ func handle_run_scene(params: Dictionary) -> Dictionary:
 	}}
 
 func handle_stop(_params: Dictionary) -> Dictionary:
-	var editor_interface = _get_editor_interface()
-	if not editor_interface:
-		return {"error": "EditorInterface not available"}
-
-	if not editor_interface.is_playing_scene():
+	if not EditorInterface.is_playing_scene():
 		return {"result": {
 			"was_running": false,
 			"message": "No project was running"
 		}}
 
-	editor_interface.stop_playing_scene()
+	EditorInterface.stop_playing_scene()
 	_is_running = false
 	_running_scene_path = ""
 
@@ -82,11 +64,7 @@ func handle_stop(_params: Dictionary) -> Dictionary:
 	}}
 
 func handle_status(_params: Dictionary) -> Dictionary:
-	var editor_interface = _get_editor_interface()
-	if not editor_interface:
-		return {"error": "EditorInterface not available"}
-
-	var is_playing = editor_interface.is_playing_scene()
+	var is_playing = EditorInterface.is_playing_scene()
 
 	return {"result": {
 		"running": is_playing,
@@ -108,43 +86,39 @@ func handle_get_debug_output(params: Dictionary) -> Dictionary:
 	}}
 
 func handle_reload_scene(_params: Dictionary) -> Dictionary:
-	var editor_interface = _get_editor_interface()
-	if not editor_interface:
-		return {"error": "EditorInterface not available"}
-
-	if not editor_interface.is_playing_scene():
+	if not EditorInterface.is_playing_scene():
 		return {"error": "No project is currently running"}
 
 	# Get current scene and restart
 	var current_scene = _running_scene_path
-	editor_interface.stop_playing_scene()
+	EditorInterface.stop_playing_scene()
 
-	# Small delay before restarting
-	var tree = get_tree()
-	if not tree:
-		push_warning("[Godot MCP] Scene tree not available, cannot delay before restart")
-		# Try to restart immediately
-		if current_scene.is_empty():
-			editor_interface.play_main_scene()
-		else:
-			editor_interface.play_custom_scene(current_scene)
-		return {"result": {
-			"reloaded": true,
-			"scene": current_scene,
-			"warning": "Scene tree was not available for delay"
-		}}
-
-	await tree.create_timer(0.1).timeout
-
-	if current_scene.is_empty():
-		editor_interface.play_main_scene()
-	else:
-		editor_interface.play_custom_scene(current_scene)
+	# Schedule restart with delay using a timer callback (fire-and-forget)
+	# Cannot use await here because Object.call() dispatch doesn't support coroutines
+	_schedule_scene_restart(current_scene)
 
 	return {"result": {
 		"reloaded": true,
 		"scene": current_scene
 	}}
+
+func _schedule_scene_restart(scene_path: String) -> void:
+	var tree = get_tree()
+	if not tree:
+		push_warning("[Godot MCP] Scene tree not available, restarting immediately")
+		if scene_path.is_empty():
+			EditorInterface.play_main_scene()
+		else:
+			EditorInterface.play_custom_scene(scene_path)
+		return
+
+	var timer = tree.create_timer(0.1)
+	timer.timeout.connect(func():
+		if scene_path.is_empty():
+			EditorInterface.play_main_scene()
+		else:
+			EditorInterface.play_custom_scene(scene_path)
+	)
 
 # Called to add debug output (can be connected to Engine.print signals if needed)
 func _add_debug_output(message: String) -> void:
@@ -154,10 +128,7 @@ func _add_debug_output(message: String) -> void:
 		_debug_output = _debug_output.slice(-1000)
 
 func _get_script_editor() -> ScriptEditor:
-	var editor_interface = _get_editor_interface()
-	if not editor_interface:
-		return null
-	return editor_interface.get_script_editor()
+	return EditorInterface.get_script_editor()
 
 func handle_set_breakpoint(params: Dictionary) -> Dictionary:
 	var path = params.get("path", "")
@@ -177,10 +148,6 @@ func handle_set_breakpoint(params: Dictionary) -> Dictionary:
 	# which is not directly accessible. The ScriptEditor breakpoints are for display only.
 	# This provides a best-effort implementation.
 
-	var editor_interface = _get_editor_interface()
-	if not editor_interface:
-		return {"error": "EditorInterface not available"}
-
 	var script_editor = _get_script_editor()
 	if not script_editor:
 		return {"error": "Script editor not available"}
@@ -191,7 +158,7 @@ func handle_set_breakpoint(params: Dictionary) -> Dictionary:
 		return {"error": "Failed to load script: %s" % path}
 
 	# Open the script in the editor (this ensures breakpoints can be set)
-	editor_interface.edit_script(script, line - 1, 0)
+	EditorInterface.edit_script(script, line - 1, 0)
 
 	return {"result": {
 		"path": path,
@@ -202,12 +169,8 @@ func handle_set_breakpoint(params: Dictionary) -> Dictionary:
 	}}
 
 func handle_is_debugger_active(_params: Dictionary) -> Dictionary:
-	var editor_interface = _get_editor_interface()
-	if not editor_interface:
-		return {"error": "EditorInterface not available"}
-
 	# Check if a scene is running (which means debugger can be active)
-	var is_playing = editor_interface.is_playing_scene()
+	var is_playing = EditorInterface.is_playing_scene()
 
 	return {"result": {
 		"active": is_playing,
@@ -215,13 +178,9 @@ func handle_is_debugger_active(_params: Dictionary) -> Dictionary:
 	}}
 
 func handle_is_debugger_breaked(_params: Dictionary) -> Dictionary:
-	var editor_interface = _get_editor_interface()
-	if not editor_interface:
-		return {"error": "EditorInterface not available"}
-
 	# Note: Direct access to debugger break state requires EditorDebuggerPlugin
 	# This is a best-effort implementation
-	var is_playing = editor_interface.is_playing_scene()
+	var is_playing = EditorInterface.is_playing_scene()
 
 	return {"result": {
 		"scene_running": is_playing,
@@ -231,10 +190,6 @@ func handle_is_debugger_breaked(_params: Dictionary) -> Dictionary:
 
 func handle_toggle_profiler(params: Dictionary) -> Dictionary:
 	var enabled = params.get("enabled", true)
-
-	var editor_interface = _get_editor_interface()
-	if not editor_interface:
-		return {"error": "EditorInterface not available"}
 
 	# Note: Profiler control is typically done through the editor UI
 	# or via EditorDebuggerPlugin in custom implementations

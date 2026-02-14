@@ -1,28 +1,16 @@
 @tool
 extends Node
 
-func _get_editor_interface() -> EditorInterface:
-	var plugin = Engine.get_meta("GodotMCPPlugin") if Engine.has_meta("GodotMCPPlugin") else null
-	if not plugin:
-		return null
-	return plugin.get_editor_interface()
-
 func _get_base_control() -> Control:
-	var editor_interface = _get_editor_interface()
-	if not editor_interface:
-		return null
-	return editor_interface.get_base_control()
+	return EditorInterface.get_base_control()
 
 func handle_get_editor_theme(_params: Dictionary) -> Dictionary:
 	var base_control = _get_base_control()
 	if not base_control:
 		return {"error": "Could not access editor base control"}
 
-	var theme = base_control.get_theme()
-	if not theme:
-		return {"error": "Could not access editor theme"}
-
-	# Get common theme colors
+	# Get common theme colors using Control instance methods
+	# which traverse the theme inheritance chain
 	var colors = {}
 	var color_names = [
 		"accent_color", "font_color", "font_readonly_color", "font_placeholder_color",
@@ -31,8 +19,8 @@ func handle_get_editor_theme(_params: Dictionary) -> Dictionary:
 	]
 
 	for color_name in color_names:
-		if theme.has_color(color_name, "Editor"):
-			var color = theme.get_color(color_name, "Editor")
+		if base_control.has_theme_color(color_name, "Editor"):
+			var color = base_control.get_theme_color(color_name, "Editor")
 			colors[color_name] = {
 				"r": color.r,
 				"g": color.g,
@@ -57,16 +45,12 @@ func handle_get_color(params: Dictionary) -> Dictionary:
 	if not base_control:
 		return {"error": "Could not access editor base control"}
 
-	var theme = base_control.get_theme()
-	if not theme:
-		return {"error": "Could not access editor theme"}
-
-	if not theme.has_color(color_name, node_type):
+	if not base_control.has_theme_color(color_name, node_type):
 		# Try to find it in EditorIcons or other common types
 		var types_to_try = ["Editor", "EditorIcons", "EditorStyles", node_type]
 		var found = false
 		for try_type in types_to_try:
-			if theme.has_color(color_name, try_type):
+			if base_control.has_theme_color(color_name, try_type):
 				node_type = try_type
 				found = true
 				break
@@ -74,7 +58,7 @@ func handle_get_color(params: Dictionary) -> Dictionary:
 		if not found:
 			return {"error": "Color not found: %s (in type: %s)" % [color_name, node_type]}
 
-	var color = theme.get_color(color_name, node_type)
+	var color = base_control.get_theme_color(color_name, node_type)
 
 	return {"result": {
 		"color_name": color_name,
@@ -99,18 +83,14 @@ func handle_get_icon(params: Dictionary) -> Dictionary:
 	if not base_control:
 		return {"error": "Could not access editor base control"}
 
-	var theme = base_control.get_theme()
-	if not theme:
-		return {"error": "Could not access editor theme"}
-
-	if not theme.has_icon(icon_name, node_type):
+	if not base_control.has_theme_icon(icon_name, node_type):
 		# Try EditorIcons first
-		if theme.has_icon(icon_name, "EditorIcons"):
+		if base_control.has_theme_icon(icon_name, "EditorIcons"):
 			node_type = "EditorIcons"
 		else:
 			return {"error": "Icon not found: %s (in type: %s)" % [icon_name, node_type]}
 
-	var icon = theme.get_icon(icon_name, node_type)
+	var icon = base_control.get_theme_icon(icon_name, node_type)
 	if not icon:
 		return {"error": "Failed to get icon: %s" % icon_name}
 
