@@ -192,3 +192,40 @@ This project uses **stable protocol types** instead of experimental SDK helpers:
 | Godot Bridge | `job_manager.gd`, `task_handler.gd` | Godot-side job tracking |
 
 This approach ensures stability even if SDK experimental APIs change.
+
+## Docker Sandbox Environment (`docker sandbox run claude`)
+
+以下は `docker sandbox run claude` でサンドボックス内から実行する場合の注意事項。
+ローカル環境で直接 `claude` を実行する場合は該当しない。
+
+### ネットワーク制限
+
+- サンドボックスは Docker Desktop の `docker-sandbox` プラグインが管理するネットワーク内で動作
+- **全ての直接 TCP 接続がブロックされる**（HTTP/HTTPS プロキシ経由のみ許可）
+- プロキシ: `host.docker.internal:3128`
+
+### Godot エディタとの接続
+
+- Godot エディタは**ホスト側**で動作し、WebSocket サーバーをポート 6505 で待ち受け
+- サンドボックス内の MCP サーバーからホスト側 Godot に接続するには以下が必要:
+  - 環境変数 `GODOT_MCP_HOST=host.docker.internal`
+  - `godot-client.ts` の HTTP プロキシサポート（`http-proxy-agent` 経由）
+- プロジェクト設定の `env`（`~/.claude/projects/.../settings.json`）で `GODOT_MCP_HOST` を設定すると MCP サーバープロセスに注入される
+
+### MCP プラグインキャッシュ
+
+- サンドボックス内のプラグインキャッシュ: `~/.claude/plugins/cache/godot-mcp/godot-mcp/<hash>/mcp-server/dist/`
+- 新しいツールを追加した場合: `npm run build` → キャッシュに `dist/` をコピー → セッション再起動
+- 実行中の MCP サーバーは起動時のコードをメモリに保持するため、セッション再起動なしでは新ツールは反映されない
+
+### npm 依存関係の変更時の注意
+
+- ルートの `package.json` は **husky のみ**（workspace 設定なし）
+- `plugins/godot-mcp/mcp-server/` は独立したパッケージとして自身の `package.json` と `package-lock.json` を持つ
+- **依存関係を追加・変更した場合**: mcp-server ディレクトリ内で `npm install` を実行し、`package-lock.json` の更新をコミットに含めること
+- **ルートの `package.json` に workspace を追加してはならない**: workspace 設定があると、CI で `npm ci` 実行時に npm がルートの lockfile を参照し、サブディレクトリの lockfile との不整合で失敗する
+
+### git push の認証
+
+- グローバル設定（`~/.claude/settings.json`）の `env` で `GITHUB_TOKEN` を設定
+- `gh auth setup-git` でトークン認証を有効化すると `git push` が動作する
