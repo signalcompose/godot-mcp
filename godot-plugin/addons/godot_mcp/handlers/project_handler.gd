@@ -177,6 +177,9 @@ func handle_reload_scene_from_disk(params: Dictionary) -> Dictionary:
 	if not FileAccess.file_exists(path):
 		return {"error": "Scene file not found: %s" % path}
 
+	# Workaround for godotengine/godot#114710: clear selection before reload
+	# to avoid use-after-free crash in EditorData::get_handling_main_editor()
+	EditorInterface.get_selection().clear()
 	EditorInterface.reload_scene_from_path(path)
 
 	return {"result": {

@@ -171,27 +171,24 @@ describe('getGodotClient singleton', () => {
     expect(client.url).toBe('ws://localhost:7777');
   });
 
-  it('should fall back to default port for invalid GODOT_MCP_PORT', async () => {
+  it('should throw for invalid GODOT_MCP_PORT', async () => {
     delete process.env.GODOT_MCP_HOST;
     process.env.GODOT_MCP_PORT = 'not-a-number';
     const { getGodotClient: freshGetClient } = await import('../src/godot-client.js');
-    const client = freshGetClient();
-    expect(client.url).toBe('ws://localhost:6505');
+    expect(() => freshGetClient()).toThrow('Invalid GODOT_MCP_PORT');
   });
 
-  it('should fall back to default port for out-of-range port', async () => {
+  it('should throw for out-of-range port', async () => {
     delete process.env.GODOT_MCP_HOST;
     process.env.GODOT_MCP_PORT = '99999';
     const { getGodotClient: freshGetClient } = await import('../src/godot-client.js');
-    const client = freshGetClient();
-    expect(client.url).toBe('ws://localhost:6505');
+    expect(() => freshGetClient()).toThrow('Invalid GODOT_MCP_PORT');
   });
 
-  it('should fall back to default port for port 0', async () => {
+  it('should throw for port 0', async () => {
     delete process.env.GODOT_MCP_HOST;
     process.env.GODOT_MCP_PORT = '0';
     const { getGodotClient: freshGetClient } = await import('../src/godot-client.js');
-    const client = freshGetClient();
-    expect(client.url).toBe('ws://localhost:6505');
+    expect(() => freshGetClient()).toThrow('Invalid GODOT_MCP_PORT');
   });
 });

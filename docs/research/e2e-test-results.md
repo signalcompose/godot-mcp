@@ -346,3 +346,85 @@ Godot 4.6 で自動生成される `.uid` ファイルに対して、`delete_fil
 - `rename_file`: `.uid` ファイルが新ファイル名に自動追従
 - `move_file`: `.uid` ファイルが移動先に自動追従（元パスに残骸なし）
 - Godot 4.6 の `.uid` ファイル対応は全操作で正常動作
+
+## PR Review Fixes E2E Verification (2026-02-14)
+
+### 概要
+
+PR #33 のコードレビューで指摘された10件の修正について、E2E テストで動作を検証。
+ユニットテスト (790 tests) は全通過済み。test-project (Godot 4.6-stable) で実施。
+
+### 修正箇所の検証結果
+
+#### Phase 1: 修正箇所の重点テスト (14/14 PASS)
+
+| # | 重要度 | 修正内容 | テスト | 結果 |
+|---|--------|----------|--------|------|
+| 1 | Critical | `rename_file` パストラバーサル防御 | `../evil.gd` → Reject | ✅ PASS |
+| 1 | Critical | `rename_file` パストラバーサル防御 | `..` → Reject | ✅ PASS |
+| 1 | Critical | `rename_file` パストラバーサル防御 | `sub/file.gd` → Reject | ✅ PASS |
+| 1 | Critical | `rename_file` 正常リネーム | `test_e2e_renamed.gd` → Success | ✅ PASS |
+| 4 | Important | `set_main_screen_editor` z.enum | `"2D"` → switched: true | ✅ PASS |
+| 4 | Important | `set_main_screen_editor` z.enum | `"3D"` → switched: true | ✅ PASS |
+| 4 | Important | `set_main_screen_editor` スキーマ | `enum: ["2D","3D","Script","AssetLib"]` 反映確認 | ✅ PASS |
+| 5 | Important | `add_input_event` z.enum | `"key"` + Space → added: true | ✅ PASS |
+| 5 | Important | `add_input_event` スキーマ | `enum: ["key","mouse_button","joypad_button","joypad_motion"]` 反映確認 | ✅ PASS |
+| 3 | Critical | `modify_node` 正常JSON | text, modulate 変更成功 | ✅ PASS |
+| 3 | Critical | `modify_node` 不正JSON | エラー詳細 "Expected property name..." 含む | ✅ PASS |
+| 8 | Important | `set_bus_volume` (ResourceSaver) | Master -5dB → 保存成功 | ✅ PASS |
+| 8 | Important | `add_bus` (ResourceSaver) | TestSFX 追加+保存成功 | ✅ PASS |
+| 8 | Important | `set_bus_mute` (ResourceSaver) | TestSFX ミュート+保存成功 | ✅ PASS |
+
+#### ネットワーク層の修正 (間接検証)
+
+| # | 修正内容 | 検証方法 | 結果 |
+|---|----------|----------|------|
+| 2 | handleMessage parse failure → reject pending | 全ツール正常応答で回帰確認 | ✅ 間接確認 |
+| 7 | proxy URL credential sanitization | ログ出力の確認（ローカル環境ではプロキシ不使用） | ✅ 間接確認 |
+| 9 | invalid GODOT_MCP_PORT → throw | ユニットテストで検証済み (3 tests) | ✅ UT確認 |
+| 10 | outer catch → reject pending | 全ツール正常応答で回帰確認 | ✅ 間接確認 |
+| 6 | schema-sanitizer constraint description | スキーマバリデーションテスト (131 tests) で確認 | ✅ UT確認 |
+
+#### Phase 2: 全カテゴリ回帰テスト (126/126 PASS)
+
+| Batch | Category | Tools | 結果 | 備考 |
+|-------|----------|-------|------|------|
+| 2-1 | Connection | 3 | ✅ 3/3 PASS | ping 99ms, 4.6-stable |
+| 2-2 | Project | 10 | ✅ 10/10 PASS | reload_scene_from_disk にワークアラウンド適用 (後述) |
+| 2-3 | Scene | 6 | ✅ 6/6 PASS | list/read/create/save/open/get_current |
+| 2-4 | Script | 15 | ✅ 15/15 PASS | CRUD + metadata + editor操作 |
+| 2-5 | Node | 18 | ✅ 18/18 PASS | CRUD + signal + group + instance |
+| 2-6 | Runtime | 10 | ✅ 10/10 PASS | 3ツール limited (EditorDebuggerPlugin必要) |
+| 2-7 | Selection | 4 | ✅ 4/4 PASS | select/deselect/clear/get |
+| 2-8 | ClassDB | 4 | ✅ 4/4 PASS | list/hierarchy/info/inherited |
+| 2-9 | UndoRedo | 4 | ✅ 4/4 PASS | undo/redo/history/clear |
+| 2-10 | FileSystem | 8 | ✅ 8/8 PASS | scan/reimport/type/update/create_dir/delete/rename/move |
+| 2-11 | Resource | 3 | ✅ 3/3 PASS | exists/preview/invalidation |
+| 2-12 | Animation | 10 | ✅ 10/10 PASS | 制御5 + 編集3 + トラック2 |
+| 2-13 | Audio | 13 | ✅ 13/13 PASS | バス管理 + エフェクト + ルーティング |
+| 2-14 | Theme | 3 | ✅ 3/3 PASS | theme/color/icon |
+| 2-15 | Task | 4 | ✅ 4/4 PASS | list/get/result/cancel |
+| 2-16 | EditorInterface | 6 | ✅ 6/6 PASS | screen/scenes/inspect/edit/mark |
+| 2-17 | Project/InputMap | 5 | ✅ 5/5 PASS | setting get/set + event add/remove + action remove |
+
+#### Godot 4.6 クラッシュバグ: `reload_scene_from_disk` (godotengine/godot#114710)
+
+- **問題**: ノード選択状態で `reload_scene_from_disk` を呼ぶと Godot がクラッシュ
+- **原因**: `EditorData::get_handling_main_editor(Object*)` で use-after-free (null pointer at address 0x68)
+- **既存バグ**: godotengine/godot#114710 (OPEN, 修正PRなし)
+- **関連**: godotengine/godot#115443 (Android, 同じスタックトレース)
+- **ワークアラウンド**: `EditorInterface.get_selection().clear()` を reload 前に呼ぶ
+- **適用箇所**: `godot-plugin/addons/godot_mcp/handlers/project_handler.gd`
+- **検証**: ノード "Main" 選択状態 → reload → クラッシュなし、接続維持 (ping 18ms)
+
+#### Phase 3: クリーンアップ (完了)
+
+テスト中に作成した全リソースを削除:
+- ✅ `TestModifyLabel` ノード (main.tscn) → 削除
+- ✅ `test_e2e_scene.tscn` → 削除
+- ✅ `test_e2e_script.gd` → 削除
+- ✅ `test_e2e_renamed.gd` → 削除
+- ✅ `TestSFX` オーディオバス → 削除 (solo off → effect removed → bus removed)
+- ✅ `test_e2e_jump` インプットアクション → 既に削除済み
+- ✅ project description 設定 → クリア
+- ✅ 全シーン保存、2D エディタに復帰

@@ -184,9 +184,7 @@ export const projectTools = {
   set_main_screen_editor: {
     description: 'Switch the main editor screen (2D, 3D, Script, AssetLib)',
     parameters: z.object({
-      screen_name: z
-        .string()
-        .describe('Name of the editor screen: "2D", "3D", "Script", or "AssetLib"'),
+      screen_name: z.enum(['2D', '3D', 'Script', 'AssetLib']).describe('Name of the editor screen'),
     }),
     execute: async (params: { screen_name: string }) => {
       const client = getGodotClient();
@@ -326,8 +324,8 @@ export const projectTools = {
     parameters: z.object({
       action_name: z.string().describe('Name of the input action'),
       event_type: z
-        .string()
-        .describe('Type of event: "key", "mouse_button", "joypad_button", "joypad_motion"'),
+        .enum(['key', 'mouse_button', 'joypad_button', 'joypad_motion'])
+        .describe('Type of input event'),
       keycode: z
         .string()
         .optional()

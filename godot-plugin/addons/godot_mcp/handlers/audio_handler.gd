@@ -5,7 +5,9 @@ func _save_bus_layout() -> void:
 	var layout = AudioServer.generate_bus_layout()
 	AudioServer.set_bus_layout(layout)
 	var layout_path = ProjectSettings.get_setting("audio/buses/default_bus_layout", "res://default_bus_layout.tres")
-	ResourceSaver.save(layout, layout_path)
+	var err = ResourceSaver.save(layout, layout_path)
+	if err != OK:
+		push_error("[Godot MCP] Failed to save bus layout to %s: error code %d" % [layout_path, err])
 
 func _get_bus_index(bus_name: String) -> int:
 	for i in range(AudioServer.bus_count):

@@ -120,6 +120,11 @@ export const filesystemTools = {
     }),
     execute: async (params: { path: string; new_name: string }) => {
       validateResourcePath(params.path);
+      if (/[/\\]/.test(params.new_name) || params.new_name === '..' || params.new_name === '.') {
+        throw new Error(
+          'Invalid file name: must not contain path separators or be a relative path reference'
+        );
+      }
       const client = getGodotClient();
       return await client.sendRequest('filesystem.rename_file', params);
     },

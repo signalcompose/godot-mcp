@@ -75,8 +75,12 @@ export function sanitizeSchema(obj: unknown): unknown {
   }
 
   // Append constraint info to description if any were stripped
-  if (constraintDesc && typeof result.description === 'string') {
-    result.description = result.description + constraintDesc;
+  if (constraintDesc) {
+    if (typeof result.description === 'string') {
+      result.description = result.description + constraintDesc;
+    } else {
+      result.description = `Constraints:${constraintDesc}`;
+    }
   }
 
   // Fix: array-style type (e.g., type: ["string", "number"]) from z.union()

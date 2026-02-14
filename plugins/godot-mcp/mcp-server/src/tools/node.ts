@@ -78,8 +78,9 @@ export const nodeTools = {
       let parsedProps: Record<string, unknown>;
       try {
         parsedProps = JSON.parse(params.properties);
-      } catch {
-        throw new Error('Invalid JSON in properties parameter');
+      } catch (e) {
+        const detail = e instanceof Error ? e.message : String(e);
+        throw new Error(`Invalid JSON in properties parameter: ${detail}`);
       }
       const client = getGodotClient();
       return await client.sendRequest('node.modify', {

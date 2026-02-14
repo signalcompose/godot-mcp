@@ -84,7 +84,8 @@ export class GodotClient {
         perMessageDeflate: false,
       };
       if (proxyUrl) {
-        console.error(`[GodotClient] Using proxy: ${proxyUrl}`);
+        const sanitizedUrl = proxyUrl.replace(/\/\/([^:]+):[^@]+@/, '//$1:***@');
+        console.error(`[GodotClient] Using proxy: ${sanitizedUrl}`);
         wsOptions.agent = new HttpProxyAgent(proxyUrl);
       }
 
@@ -143,8 +144,19 @@ export class GodotClient {
     try {
       response = JSON.parse(data.toString());
     } catch (parseError) {
+      const raw = data.toString();
       console.error('[GodotClient] Failed to parse message from Godot:', parseError);
-      console.error('[GodotClient] Raw message (first 200 chars):', data.toString().slice(0, 200));
+      console.error('[GodotClient] Raw message (first 200 chars):', raw.slice(0, 200));
+      // Try to extract request ID and reject the pending request
+      const idMatch = raw.match(/"id"\s*:\s*"([^"]+)"/);
+      if (idMatch) {
+        const pending = this.pendingRequests.get(idMatch[1]);
+        if (pending) {
+          clearTimeout(pending.timeout);
+          this.pendingRequests.delete(idMatch[1]);
+          pending.reject(new Error('Failed to parse response from Godot'));
+        }
+      }
       return;
     }
 
@@ -176,6 +188,19 @@ export class GodotClient {
     } catch (error) {
       console.error('[GodotClient] Error processing message:', error);
       console.error('[GodotClient] Response was:', JSON.stringify(response));
+      // Reject pending request if the response had an ID
+      if ('id' in response) {
+        const pending = this.pendingRequests.get(response.id);
+        if (pending) {
+          clearTimeout(pending.timeout);
+          this.pendingRequests.delete(response.id);
+          pending.reject(
+            new Error(
+              `Error processing response: ${error instanceof Error ? error.message : String(error)}`
+            )
+          );
+        }
+      }
     }
   }
 
@@ -247,11 +272,13 @@ let instance: GodotClient | null = null;
 export function getGodotClient(): GodotClient {
   if (!instance) {
     const host = process.env.GODOT_MCP_HOST || 'localhost';
-    const portStr = process.env.GODOT_MCP_PORT || '6505';
-    let port = parseInt(portStr, 10);
+    const portEnv = process.env.GODOT_MCP_PORT;
+    const portStr = portEnv || '6505';
+    const port = parseInt(portStr, 10);
     if (isNaN(port) || port < 1 || port > 65535) {
-      console.error(`[GodotClient] Invalid GODOT_MCP_PORT: '${portStr}'. Using default 6505.`);
-      port = 6505;
+      throw new Error(
+        `Invalid GODOT_MCP_PORT: '${portStr}'. Must be a number between 1 and 65535.`
+      );
     }
     instance = new GodotClient(host, port);
   }
