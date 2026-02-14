@@ -116,6 +116,29 @@ If you prefer manual installation:
    }
    ```
 
+### Updating an Existing Installation
+
+If the plugin is already installed and you need to update to the latest version, use one of these methods:
+
+**Method A: Remove and Reinstall (Recommended)**
+
+```
+/plugin remove godot-mcp
+/plugin install godot-mcp
+```
+
+After reinstalling, restart Claude Code and run `/godot-mcp:setup` again.
+
+**Method B: Delete the Plugin Cache**
+
+```bash
+rm -rf ~/.claude/plugins/cache/godot-mcp/
+```
+
+After deleting the cache, restart Claude Code. The latest version will be downloaded automatically on the next launch.
+
+> **Note**: The MCP server keeps its code in memory at startup, so restarting Claude Code is required after updating the plugin.
+
 ## Step 4: Enable the Plugin in Godot Editor
 
 1. **Open Project Settings**:
@@ -207,6 +230,20 @@ Create a player movement script that extends CharacterBody2D with WASD controls
 ```
 Run the project
 ```
+
+## Tips
+
+### Launching Godot from the Command Line
+
+You can launch Godot Editor directly from the terminal with the `--path` flag to skip the Project Manager:
+
+```bash
+godot --editor --path /path/to/your/project
+```
+
+This opens the editor immediately with your project and keeps log output visible in the terminal — useful for debugging plugin issues.
+
+> **Note**: Without `--path`, passing the project directory as a positional argument may open the Project Manager instead. The `--path` flag is required in Godot 4.6+.
 
 ## Troubleshooting
 
