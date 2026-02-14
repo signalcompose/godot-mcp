@@ -98,17 +98,22 @@ export class GodotClient {
         this.handleMessage(data);
       });
 
-      this.ws.on('error', (error: Error) => {
-        console.error('[GodotClient] WebSocket error:', error.message);
+      this.ws.on('error', (error: Error & { code?: string }) => {
+        const errorDetail = error.code || error.message || String(error);
+        console.error('[GodotClient] WebSocket error:', errorDetail);
         if (!this.connected) {
           // Connection failed during initial connect
           clearTimeout(connectionTimeout);
+          // Ensure error has a meaningful message
+          if (!error.message) {
+            error.message = `WebSocket connection failed: ${errorDetail}`;
+          }
           reject(error);
         } else {
           // Error occurred after connection was established
           // Mark as disconnected and reject pending requests
           this.connected = false;
-          this.rejectAllPending(`WebSocket error: ${error.message}`);
+          this.rejectAllPending(`WebSocket error: ${errorDetail}`);
         }
       });
 
@@ -230,8 +235,9 @@ let instance: GodotClient | null = null;
  */
 export function getGodotClient(): GodotClient {
   if (!instance) {
+    const host = process.env.GODOT_MCP_HOST || 'localhost';
     const port = parseInt(process.env.GODOT_MCP_PORT || '6505', 10);
-    instance = new GodotClient('localhost', port);
+    instance = new GodotClient(host, port);
   }
   return instance;
 }

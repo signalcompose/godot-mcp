@@ -30,15 +30,20 @@ export const connectionTools = {
           message: `Connected to Godot ${status.godot_version} - Project: ${status.project_name}`,
         };
       } catch (error) {
-        const err = error as Error;
+        const errorMessage =
+          error instanceof Error
+            ? error.message || `${error.name || 'Error'}: ${String(error)}`
+            : String(error);
         return {
           connected: false,
-          error: err.message,
-          message: `Failed to connect to Godot: ${err.message}`,
+          error: errorMessage,
+          message: `Failed to connect to Godot: ${errorMessage}`,
+          host: client.url,
           troubleshooting: [
             'Ensure Godot Editor is running with a project open',
             'Verify the godot_mcp plugin is enabled in Project Settings > Plugins',
             'Check that the WebSocket server is running on the correct port',
+            `Set GODOT_MCP_HOST env to change the host (current: ${client.url})`,
           ],
         };
       }
