@@ -35,14 +35,14 @@ describe('nodeTools', () => {
       expect(params.node_name).toBe('Sprite');
     });
 
-    it('should accept optional properties', () => {
+    it('should accept optional properties as JSON string', () => {
       const params = nodeTools.add_node.parameters.parse({
         parent_path: '.',
         node_type: 'Node2D',
         node_name: 'Child',
-        properties: { position: { x: 100, y: 200 } },
+        properties: '{"position": {"x": 100, "y": 200}}',
       });
-      expect(params.properties).toEqual({ position: { x: 100, y: 200 } });
+      expect(params.properties).toBe('{"position": {"x": 100, "y": 200}}');
     });
 
     it('should validate parent path', async () => {
@@ -82,22 +82,31 @@ describe('nodeTools', () => {
       expect(() => nodeTools.modify_node.parameters.parse({ node_path: 'Player' })).toThrow();
     });
 
-    it('should accept valid parameters', () => {
+    it('should accept valid parameters as JSON string', () => {
       const params = nodeTools.modify_node.parameters.parse({
         node_path: 'Player/Sprite2D',
-        properties: { visible: false, modulate: { r: 1, g: 0, b: 0, a: 1 } },
+        properties: '{"visible": false, "modulate": {"r": 1, "g": 0, "b": 0, "a": 1}}',
       });
       expect(params.node_path).toBe('Player/Sprite2D');
-      expect(params.properties).toHaveProperty('visible');
+      expect(params.properties).toContain('visible');
     });
 
     it('should validate node path', async () => {
       await expect(
         nodeTools.modify_node.execute({
           node_path: 'Path\0With\0Nulls',
-          properties: {},
+          properties: '{}',
         })
       ).rejects.toThrow('Invalid characters');
+    });
+
+    it('should reject invalid JSON in properties', async () => {
+      await expect(
+        nodeTools.modify_node.execute({
+          node_path: 'Player',
+          properties: 'not valid json',
+        })
+      ).rejects.toThrow('Invalid JSON');
     });
   });
 
@@ -588,6 +597,96 @@ describe('nodeTools', () => {
 
       expect(mockSendRequest).toHaveBeenCalledWith('node.get_signal_connections', {
         node_path: 'Button',
+      });
+    });
+  });
+
+  describe('disconnect_signal', () => {
+    it('should require all parameters', () => {
+      expect(() => nodeTools.disconnect_signal.parameters.parse({})).toThrow();
+      expect(() =>
+        nodeTools.disconnect_signal.parameters.parse({
+          source_path: 'Button',
+          signal_name: 'pressed',
+          target_path: 'Player',
+        })
+      ).toThrow();
+    });
+
+    it('should accept valid parameters', () => {
+      const params = nodeTools.disconnect_signal.parameters.parse({
+        source_path: 'Button',
+        signal_name: 'pressed',
+        target_path: 'Player',
+        method_name: 'on_button_pressed',
+      });
+      expect(params.source_path).toBe('Button');
+      expect(params.signal_name).toBe('pressed');
+      expect(params.target_path).toBe('Player');
+      expect(params.method_name).toBe('on_button_pressed');
+    });
+
+    it('should validate signal name', async () => {
+      await expect(
+        nodeTools.disconnect_signal.execute({
+          source_path: 'Button',
+          signal_name: 'bad-signal',
+          target_path: 'Player',
+          method_name: 'handler',
+        })
+      ).rejects.toThrow('Invalid signal name');
+    });
+
+    it('should call sendRequest with correct method and params', async () => {
+      await nodeTools.disconnect_signal.execute({
+        source_path: 'Button',
+        signal_name: 'pressed',
+        target_path: 'Player',
+        method_name: 'on_pressed',
+      });
+
+      expect(mockSendRequest).toHaveBeenCalledWith('node.disconnect_signal', {
+        source_path: 'Button',
+        signal_name: 'pressed',
+        target_path: 'Player',
+        method_name: 'on_pressed',
+      });
+    });
+  });
+
+  describe('set_node_owner', () => {
+    it('should require node_path and owner_path', () => {
+      expect(() => nodeTools.set_node_owner.parameters.parse({})).toThrow();
+      expect(() => nodeTools.set_node_owner.parameters.parse({ node_path: 'Child' })).toThrow();
+    });
+
+    it('should accept valid parameters', () => {
+      const params = nodeTools.set_node_owner.parameters.parse({
+        node_path: 'Player/Sprite',
+        owner_path: '.',
+      });
+      expect(params.node_path).toBe('Player/Sprite');
+      expect(params.owner_path).toBe('.');
+    });
+
+    it('should validate node path', async () => {
+      await expect(
+        nodeTools.set_node_owner.execute({
+          node_path: 'Node\0Path',
+          owner_path: '.',
+        })
+      ).rejects.toThrow('Invalid characters');
+    });
+
+    it('should call sendRequest with correct method and params', async () => {
+      await nodeTools.set_node_owner.execute({
+        node_path: 'Player/Sprite',
+        owner_path: '.',
+      });
+
+      expect(mockSendRequest).toHaveBeenCalledWith('node.set_owner', {
+        node_path: 'Player/Sprite',
+        owner_path: '.',
       });
     });
   });
