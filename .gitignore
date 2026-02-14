@@ -15,9 +15,13 @@ Thumbs.db
 # Godot
 .godot/
 *.import
+*.uid
 
 # Reference implementation (development only)
 .reference/
+
+# Test project (development only)
+test-project/
 
 # Logs
 *.log

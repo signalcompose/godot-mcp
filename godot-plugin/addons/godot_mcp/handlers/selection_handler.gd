@@ -1,23 +1,11 @@
 @tool
 extends Node
 
-func _get_editor_interface() -> EditorInterface:
-	var plugin = Engine.get_meta("GodotMCPPlugin") if Engine.has_meta("GodotMCPPlugin") else null
-	if not plugin:
-		return null
-	return plugin.get_editor_interface()
-
 func _get_editor_selection() -> EditorSelection:
-	var editor_interface = _get_editor_interface()
-	if not editor_interface:
-		return null
-	return editor_interface.get_selection()
+	return EditorInterface.get_selection()
 
 func _get_edited_scene_root() -> Node:
-	var editor_interface = _get_editor_interface()
-	if not editor_interface:
-		return null
-	return editor_interface.get_edited_scene_root()
+	return EditorInterface.get_edited_scene_root()
 
 func _find_node_by_path(root: Node, path: String) -> Node:
 	if path == "." or path == root.name:

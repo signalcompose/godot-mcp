@@ -22,6 +22,7 @@ import { getTaskStore, handleListTasks, handleGetTask, handleCancelTask } from '
 
 import { getGodotClient } from './godot-client.js';
 import { sanitizeError } from './errors.js';
+import { sanitizeSchema } from './schema-sanitizer.js';
 import { connectionTools } from './tools/connection.js';
 import { projectTools } from './tools/project.js';
 import { sceneTools } from './tools/scene.js';
@@ -66,13 +67,21 @@ function convertToMCPTools(): Tool[] {
   return Object.entries(allTools).map(([name, tool]) => {
     const jsonSchema = zodToJsonSchema(tool.parameters, {
       $refStrategy: 'none',
-      target: 'openApi3',
     });
+
+    // Strip $schema property - Claude API validates against draft 2020-12
+    // and the declared draft-07 $schema would conflict
+    const schemaWithoutDraft = Object.fromEntries(
+      Object.entries(jsonSchema).filter(([key]) => key !== '$schema')
+    );
+
+    // Sanitize schema for Claude API compatibility
+    const sanitized = sanitizeSchema(schemaWithoutDraft) as Tool['inputSchema'];
 
     return {
       name,
       description: tool.description,
-      inputSchema: jsonSchema as Tool['inputSchema'],
+      inputSchema: sanitized,
     };
   });
 }

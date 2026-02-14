@@ -348,5 +348,40 @@ describe('sanitizeError', () => {
       expect(result.message).not.toContain('SQLITE');
       expect(result.message).not.toContain('UNIQUE');
     });
+
+    it('should not expose messages with .ts:line patterns', () => {
+      const error = new Error('TypeError at handler.ts:42');
+      const result = sanitizeError(error);
+      expect(result.code).toBe('OPERATION_FAILED');
+      expect(result.message).toBe('The operation failed');
+    });
+
+    it('should not expose messages with node_modules paths', () => {
+      const error = new Error('Cannot find module at /home/app/node_modules/ws/lib/sender.js');
+      const result = sanitizeError(error);
+      expect(result.code).toBe('OPERATION_FAILED');
+      expect(result.message).toBe('The operation failed');
+    });
+
+    it('should truncate messages longer than 500 characters', () => {
+      const longMessage = 'A'.repeat(501);
+      const error = new Error(longMessage);
+      const result = sanitizeError(error);
+      expect(result.code).toBe('OPERATION_FAILED');
+      expect(result.message).toBe('The operation failed');
+    });
+
+    it('should pass through safe messages', () => {
+      const error = new Error('Node not found in scene tree');
+      const result = sanitizeError(error);
+      expect(result.code).toBe('OPERATION_FAILED');
+      expect(result.message).toBe('Node not found in scene tree');
+    });
+
+    it('should pass through safe messages with special characters', () => {
+      const error = new Error('Invalid property "position" on Sprite2D');
+      const result = sanitizeError(error);
+      expect(result.message).toBe('Invalid property "position" on Sprite2D');
+    });
   });
 });

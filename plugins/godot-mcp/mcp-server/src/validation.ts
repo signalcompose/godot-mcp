@@ -117,6 +117,24 @@ export function validateIdentifier(name: string, type: string = 'identifier'): v
 }
 
 /**
+ * Validate a display name (audio bus names, etc.)
+ * Less restrictive than validateIdentifier - allows spaces, hyphens, and other printable characters.
+ */
+export function validateDisplayName(name: string, type: string = 'name'): void {
+  if (!name || name.length === 0) {
+    throw new Error(`${type} cannot be empty`);
+  }
+
+  if (name.includes('\0') || name.includes('\n') || name.includes('\r')) {
+    throw new Error(`Invalid characters in ${type}`);
+  }
+
+  if (name.length > 256) {
+    throw new Error(`${type} too long`);
+  }
+}
+
+/**
  * Validate a filter pattern (for searches)
  * Allows alphanumeric, underscores, wildcards (*, ?), dots, hyphens, and spaces
  */

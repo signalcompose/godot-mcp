@@ -25,21 +25,37 @@ export const nodeTools = {
       node_type: z.string().describe('Type of node to add (e.g., "Sprite2D", "CollisionShape2D")'),
       node_name: z.string().describe('Name for the new node'),
       properties: z
-        .record(z.unknown())
+        .string()
         .optional()
-        .describe('Initial properties to set on the node'),
+        .describe(
+          'JSON-encoded key-value pairs of node properties (e.g., \'{"position": {"x": 0, "y": 100}}\')'
+        ),
     }),
     execute: async (params: {
       parent_path: string;
       node_type: string;
       node_name: string;
-      properties?: Record<string, unknown>;
+      properties?: string;
     }) => {
       validateNodePath(params.parent_path);
       validateIdentifier(params.node_type, 'node type');
       validateIdentifier(params.node_name, 'node name');
+      // Parse JSON string properties back to object for Godot
+      const godotParams: Record<string, unknown> = {
+        parent_path: params.parent_path,
+        node_type: params.node_type,
+        node_name: params.node_name,
+      };
+      if (params.properties) {
+        try {
+          godotParams.properties = JSON.parse(params.properties);
+        } catch (e) {
+          const detail = e instanceof Error ? e.message : String(e);
+          throw new Error(`Invalid JSON in properties parameter: ${detail}`);
+        }
+      }
       const client = getGodotClient();
-      return await client.sendRequest('node.add', params);
+      return await client.sendRequest('node.add', godotParams);
     },
   },
 
@@ -50,12 +66,27 @@ export const nodeTools = {
     description: "Modify a node's properties in the current scene",
     parameters: z.object({
       node_path: z.string().describe('Path to the node to modify'),
-      properties: z.record(z.unknown()).describe('Properties to set on the node'),
+      properties: z
+        .string()
+        .describe(
+          'JSON-encoded key-value pairs of properties to set (e.g., \'{"position": {"x": 0, "y": 100}}\')'
+        ),
     }),
-    execute: async (params: { node_path: string; properties: Record<string, unknown> }) => {
+    execute: async (params: { node_path: string; properties: string }) => {
       validateNodePath(params.node_path);
+      // Parse JSON string properties back to object for Godot
+      let parsedProps: Record<string, unknown>;
+      try {
+        parsedProps = JSON.parse(params.properties);
+      } catch (e) {
+        const detail = e instanceof Error ? e.message : String(e);
+        throw new Error(`Invalid JSON in properties parameter: ${detail}`);
+      }
       const client = getGodotClient();
-      return await client.sendRequest('node.modify', params);
+      return await client.sendRequest('node.modify', {
+        node_path: params.node_path,
+        properties: parsedProps,
+      });
     },
   },
 
@@ -323,6 +354,49 @@ export const nodeTools = {
       }
       const client = getGodotClient();
       return await client.sendRequest('node.get_signal_connections', params);
+    },
+  },
+
+  /**
+   * Disconnect a signal
+   */
+  disconnect_signal: {
+    description: 'Disconnect a signal connection between two nodes',
+    parameters: z.object({
+      source_path: z.string().describe('Path to the node emitting the signal'),
+      signal_name: z.string().describe('Name of the signal to disconnect'),
+      target_path: z.string().describe('Path to the target node'),
+      method_name: z.string().describe('Name of the connected method'),
+    }),
+    execute: async (params: {
+      source_path: string;
+      signal_name: string;
+      target_path: string;
+      method_name: string;
+    }) => {
+      validateNodePath(params.source_path);
+      validateIdentifier(params.signal_name, 'signal name');
+      validateNodePath(params.target_path);
+      validateIdentifier(params.method_name, 'method name');
+      const client = getGodotClient();
+      return await client.sendRequest('node.disconnect_signal', params);
+    },
+  },
+
+  /**
+   * Set the owner of a node
+   */
+  set_node_owner: {
+    description: 'Set the owner of a node (determines which scene it belongs to)',
+    parameters: z.object({
+      node_path: z.string().describe('Path to the node'),
+      owner_path: z.string().describe('Path to the new owner node (use "." for scene root)'),
+    }),
+    execute: async (params: { node_path: string; owner_path: string }) => {
+      validateNodePath(params.node_path);
+      validateNodePath(params.owner_path);
+      const client = getGodotClient();
+      return await client.sendRequest('node.set_owner', params);
     },
   },
 };

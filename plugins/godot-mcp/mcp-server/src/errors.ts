@@ -142,6 +142,15 @@ export function sanitizeError(error: unknown): SanitizedError {
     return { code: ErrorCode.INVALID_PATH, message: 'Invalid path specified' };
   }
 
-  // Generic error - don't expose internal details
-  return { code: ErrorCode.OPERATION_FAILED, message: 'The operation failed' };
+  // Generic error - preserve the message only if it looks safe to expose
+  // (no file paths, internal codes, or system details)
+  const looksInternal =
+    /(?:^|[\\/])(?:Users|home|app|src|internal|node_modules)[\\/]/i.test(message) ||
+    /\.[tj]s:\d+/.test(message) ||
+    /^[A-Z_]{3,}(?:_[A-Z_]+)+:/.test(message); // e.g., SQLITE_CONSTRAINT:
+  const safeMessage =
+    !looksInternal && message.length > 0 && message.length <= 500
+      ? message
+      : 'The operation failed';
+  return { code: ErrorCode.OPERATION_FAILED, message: safeMessage };
 }

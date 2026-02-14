@@ -1,17 +1,8 @@
 @tool
 extends Node
 
-func _get_editor_interface() -> EditorInterface:
-	var plugin = Engine.get_meta("GodotMCPPlugin") if Engine.has_meta("GodotMCPPlugin") else null
-	if not plugin:
-		return null
-	return plugin.get_editor_interface()
-
 func _get_resource_previewer() -> EditorResourcePreview:
-	var editor_interface = _get_editor_interface()
-	if not editor_interface:
-		return null
-	return editor_interface.get_resource_previewer()
+	return EditorInterface.get_resource_previewer()
 
 func _get_job_manager() -> Node:
 	var plugin = Engine.get_meta("GodotMCPPlugin") if Engine.has_meta("GodotMCPPlugin") else null

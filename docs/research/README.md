@@ -41,4 +41,5 @@ Actionable recommendations
 
 ## Current Research
 
-(No research documents yet)
+- [docker-sandbox-e2e-testing.md](./docker-sandbox-e2e-testing.md) - Docker Sandbox から Godot MCP への E2E テスト接続方法
+- [e2e-test-results.md](./e2e-test-results.md) - 全126ツールの E2E テスト結果 (95 tested + 31 pending)
