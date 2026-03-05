@@ -79,4 +79,4 @@ export GODOT_MCP_PORT=6505  # default
 
 ## License
 
-MIT License - See LICENSE file for details.
+Signal compose Source-Available License v1.0 - See LICENSE file for details.

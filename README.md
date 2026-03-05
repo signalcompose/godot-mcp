@@ -288,7 +288,7 @@ Run `/godot-mcp:debug` for detailed diagnostics.
 
 ## License
 
-MIT License - See [LICENSE](LICENSE) for details.
+Signal compose Source-Available License v1.0 - See [LICENSE](LICENSE) for details.
 
 ## Contributing
 
