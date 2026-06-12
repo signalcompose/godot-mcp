@@ -44,22 +44,20 @@ Internal use within your organization is always permitted.
 FAIR REVENUE CLAUSE
 ================================================================================
 
-Commercial license requirements are based on your organization's annual revenue:
+Commercial license requirements are based on your organization's annual revenue.
+The license is granted per developer seat (each individual who uses the Software)
+and is perpetual for the current major version (a one-time fee per seat).
 
 Tier 1 — Annual revenue up to $250,000 USD:
   Free. No commercial license required.
 
 Tier 2 — Annual revenue $250,001 to $1,000,000 USD:
   Commercial license required.
-  - Monthly: $200/month per game title per seat
-  - Annual:  $2,000/year per game title per seat (approx. 20% discount)
-  - Perpetual: $7,200 per game title per seat (one-time, current major version)
+  - Perpetual: $1,200 per seat (one-time, current major version)
 
 Tier 3 — Annual revenue over $1,000,000 USD:
   Commercial license required.
-  - Monthly: $2,000/month per game title per seat
-  - Annual:  $20,000/year per game title per seat (approx. 20% discount)
-  - Perpetual: $72,000 per game title per seat (one-time, current major version)
+  - Perpetual: $4,000 per seat (one-time, current major version)
 
 Grace period: 90 days from exceeding a tier threshold.
 
@@ -67,6 +65,15 @@ ACADEMIC EXCEPTION:
 Students and faculty of accredited educational institutions are exempt from
 commercial license requirements, provided their use is non-commercial (research,
 coursework, and teaching purposes only).
+
+SCOPE OF THE COMMERCIAL LICENSE:
+The commercial license grants only the right to use the Software for commercial
+purposes. It is a usage license, not a service agreement. Paying for a commercial
+license does not entitle you to any additional deliverable, support, maintenance,
+updates, service-level commitment, or warranty beyond what is publicly available
+to all users at no charge. The Software is provided "AS IS" to every user equally,
+regardless of tier (see DISCLAIMER below). Support, if desired, is available only
+under a separate written agreement.
 
 Contact: licensing@signalcompose.com
 Purchase: http://product.signalcompose.com/
