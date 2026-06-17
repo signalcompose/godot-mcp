@@ -1,8 +1,9 @@
 {
   "godot-mcp": {
     "type": "stdio",
-    "command": "npx",
-    "args": ["-y", "@signalcompose/godot-mcp"],
+    "command": "${CLAUDE_PLUGIN_ROOT}/start-server.sh",
+    "args": [],
+    "cwd": "${CLAUDE_PLUGIN_ROOT}",
     "env": {
       "GODOT_MCP_PORT": "6505"
     }
