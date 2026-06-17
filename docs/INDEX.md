@@ -33,7 +33,7 @@ This is the central index for all project documentation.
 
 - [README](../README.md) - Project overview and quick start
 - [CLAUDE.md](../CLAUDE.md) - AI assistant guidelines
-- [LICENSE](../LICENSE) - MIT License
+- [LICENSE](../LICENSE) - Signal compose Source-Available License v1.0
 
 ## Development Principles
 

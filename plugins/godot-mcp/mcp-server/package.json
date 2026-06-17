@@ -34,7 +34,7 @@
     "name": "Signal compose",
     "email": "contact@signalcompose.com"
   },
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "repository": {
     "type": "git",
     "url": "https://github.com/signalcompose/godot-mcp.git"
